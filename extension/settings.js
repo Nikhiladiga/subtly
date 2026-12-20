@@ -1,4 +1,4 @@
-const Subtly = (() => {
+var Subtly = (() => {
   const fonts = [
     'Arial',
     'Georgia',

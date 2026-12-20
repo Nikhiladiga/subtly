@@ -309,3 +309,50 @@ footer p {
     position: relative;
   }
 }
+
+body {
+  position: relative;
+  isolation: isolate;
+}
+.paper-dots {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: -1;
+}
+.paper-dots i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+}
+.paper-dots i::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 5px;
+  height: 5px;
+  background: var(--paper);
+}
+.paper-dots i::after {
+  content: '';
+  width: 2.4px;
+  height: 2.4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #91a85b var(--tint, 0%), #e1e1e1);
+  transform: var(--move, none);
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.85, 0.3, 1.18),
+    background-color 240ms;
+  @starting-style {
+    transform: none;
+    background: #e1e1e1;
+  }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .paper-dots {
+    display: none;
+  }
+}
