@@ -3,7 +3,32 @@
   "name": "Subtly",
   "description": "Change subtitle size, font, color, background and position as you watch.",
   "version": "0.1.0",
-  "icons": {"16":"16.png","48":"48.png","128":"128.png"},
-  "permissions": ["storage"],
-  "action": {"default_popup":"popup.html","default_title":"Subtly"}
+  "icons": {
+    "16": "16.png",
+    "48": "48.png",
+    "128": "128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Subtly"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.hotstar.com/*",
+        "https://*.zee5.com/*",
+        "https://*.sunnxt.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.netflix.com/*"
+      ],
+      "js": [
+        "settings.js",
+        "player.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

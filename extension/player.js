@@ -1,0 +1,262 @@
+;(() => {
+  let prefs = Subtly.normalize(),
+    video,
+    source,
+    frame,
+    status
+  const layer = document.createElement('subtly-layer')
+  const shadow = layer.attachShadow({ mode: 'open' })
+  layer.setAttribute('aria-hidden', 'true')
+  const block = document.createElement('div')
+  const line = document.createElement('span')
+  block.append(line)
+  shadow.append(block)
+  layer.style.cssText =
+    'all:initial;position:fixed;display:flex;justify-content:center;pointer-events:none;z-index:2147483646;box-sizing:border-box;overflow:hidden;'
+  block.style.cssText =
+    'width:92%;text-align:center;white-space:pre-line;overflow-wrap:anywhere'
+  line.dir = 'auto'
+  const sheet = document.createElement('style')
+  sheet.textContent = `
+    [data-subtly-original]{opacity:0!important}
+    video[data-subtly-native]::cue{color:transparent!important;background:transparent!important;text-shadow:none!important}
+  `
+  function clear() {
+    source?.removeAttribute('data-subtly-original')
+    video?.removeAttribute('data-subtly-native')
+    source = null
+    layer.remove()
+    sheet.remove()
+    line.textContent = ''
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw)
+  }
+  const resize = new ResizeObserver(schedule)
+  const observer = new MutationObserver((records) => {
+    if (
+      records.some(
+        (r) =>
+          r.target !== layer &&
+          (r.type === 'characterData' ||
+            [...r.addedNodes, ...r.removedNodes].some(
+              (n) => n !== layer && n !== sheet,
+            )),
+      )
+    )
+      schedule()
+  })
+  function bind(next) {
+    clear()
+    resize.disconnect()
+    video?.textTracks.removeEventListener('change', schedule)
+    video = next
+    if (!video) return
+    resize.observe(video)
+    video.textTracks.addEventListener('change', schedule)
+  }
+  function activeVideo() {
+    let best,
+      score = 0
+    for (const v of document.querySelectorAll('video')) {
+      const r = v.getBoundingClientRect()
+      if (
+        r.width < 160 ||
+        r.height < 90 ||
+        !v.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      )
+        continue
+      const area =
+        Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)) *
+        Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) *
+        (v.paused ? 1 : 2)
+      if (area > score) {
+        best = v
+        score = area
+      }
+    }
+    return best
+  }
+
+  // Only accept text-bearing, non-interactive regions over the active video.
+  const interactive =
+    'button,a,input,select,[role=button],[role=menu],[role=listbox],[role=dialog],[role=slider],[contenteditable=true]'
+  const semantic = ['data-testid', 'data-uia', 'data-role', 'aria-label', 'id']
+    .flatMap((attr) =>
+      ['subtitle', 'caption', 'timedtext'].map(
+        (word) => '[' + attr + '*="' + word + '" i]',
+      ),
+    )
+    .join(',')
+  const fallback = [
+    '.vjs-text-track-display',
+    '.shaka-text-container',
+    '.player-timedtext',
+    '.atvwebplayersdk-captions-overlay',
+    '.atvwebplayersdk-captions-text',
+  ].join(',')
+  function region(rect) {
+    let root = video.parentElement
+    while (
+      root.parentElement &&
+      root.parentElement !== document.body &&
+      root.parentElement.getBoundingClientRect().height <= rect.height * 1.6
+    )
+      root = root.parentElement
+    // A player may mount its caption plane as a sibling of the video wrapper.
+    if (root.parentElement === document.body) root = document.body
+    for (const selector of [semantic, fallback]) {
+      for (const el of root.querySelectorAll(selector)) {
+        if (
+          !(el instanceof HTMLElement) ||
+          el.matches(interactive) ||
+          el.closest('button,a,[role=menu],[role=listbox]') ||
+          el.querySelector(interactive + ',video') ||
+          /menu|setting|toggle|picker|control|button/i.test(
+            [
+              el.id,
+              el.className,
+              el.dataset.testid,
+              el.getAttribute('aria-label'),
+            ].join(' '),
+          )
+        )
+          continue
+        if (
+          selector === semantic &&
+          !['data-testid', 'data-uia', 'data-role', 'aria-label', 'id'].some(
+            (attr) =>
+              /^(?:(?:player|video|live|cc)[-_ ]*)?(?:subtitles?|captions?|timedtext)(?:[-_ ]*(?:text|container|region|display|overlay|layer|wrapper))?$/i.test(
+                el.getAttribute(attr) || '',
+              ),
+          )
+        )
+          continue
+        const target =
+          getComputedStyle(el).display === 'contents'
+            ? el.firstElementChild
+            : el
+        if (
+          !target?.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: target !== source,
+          })
+        )
+          continue
+        const text = target.innerText?.trim()
+        if (!text || text.length > 600) continue
+        const range = document.createRange()
+        range.selectNodeContents(target)
+        const box = range.getBoundingClientRect()
+        if (
+          box.width &&
+          box.height &&
+          box.bottom > rect.top &&
+          box.top < rect.bottom &&
+          box.right > rect.left &&
+          box.left < rect.right
+        )
+          return target
+      }
+    }
+  }
+  let track
+  function draw() {
+    frame = 0
+    if (!chrome.runtime?.id) return stop()
+    const next = prefs.enabled ? activeVideo() : null
+    if (next !== video) bind(next)
+    const showing =
+      video &&
+      Array.from(video.textTracks).find(
+        (t) =>
+          t.mode === 'showing' && ['subtitles', 'captions'].includes(t.kind),
+      )
+    if (track !== showing) {
+      track?.removeEventListener('cuechange', schedule)
+      track = showing
+      track?.addEventListener('cuechange', schedule)
+    }
+    status = 'Waiting for video'
+    if (!video) return clear()
+    if (document.fullscreenElement === video) {
+      status = 'Use player fullscreen for styling'
+      return clear()
+    }
+    const r = video.getBoundingClientRect()
+    const nativeText = Array.from(
+      track?.activeCues || [],
+      (cue) => cue.getCueAsHTML?.().textContent || cue.text || '',
+    )
+      .join('\n')
+      .trim()
+    const el = nativeText ? null : region(r)
+    const text = nativeText || el?.innerText.trim()
+    status = track
+      ? 'Waiting for the next subtitle'
+      : 'Waiting for captions · Turn on subtitles'
+    if (!text) return clear()
+    if (el !== source) clear()
+    source = el
+    const host = document.fullscreenElement || document.documentElement
+    if (layer.parentNode !== host) host.append(layer)
+    if (!sheet.isConnected) document.head.append(sheet)
+    if (line.textContent !== text) line.textContent = text
+    Object.assign(line.style, Subtly.style(prefs, r.height))
+    Object.assign(layer.style, {
+      left: r.left + 'px',
+      top: r.top + 'px',
+      width: r.width + 'px',
+      height: r.height + 'px',
+      paddingBlock: r.height * 0.08 + 'px',
+      alignItems: prefs.position === 'top' ? 'start' : 'end',
+    })
+    // Large preferences should wrap rather than truncate a long cue.
+    let size = parseFloat(line.style.fontSize)
+    while (block.offsetHeight > r.height * 0.83 && size > 10) {
+      size = Math.max(10, Math.floor(size * 0.9))
+      line.style.fontSize = size + 'px'
+    }
+    if (block.offsetHeight > r.height * 0.84) return clear()
+    if (el) el.setAttribute('data-subtly-original', '')
+    else video.setAttribute('data-subtly-native', '')
+    status = 'Live · ' + (el ? 'Player captions' : 'Native captions')
+  }
+  const events = [
+    'play',
+    'pause',
+    'seeked',
+    'loadedmetadata',
+    'fullscreenchange',
+    'resize',
+    'scroll',
+  ]
+  function stop() {
+    observer.disconnect()
+    bind(null)
+    track?.removeEventListener('cuechange', schedule)
+    for (const e of events) window.removeEventListener(e, schedule, true)
+    clearInterval(timer)
+  }
+  // Periodic discovery also covers players that update visibility through CSS.
+  const timer = setInterval(schedule, 900)
+  for (const e of events) window.addEventListener(e, schedule, true)
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  })
+  chrome.runtime.onMessage.addListener((request, sender, reply) => {
+    if (request === 'subtly:status') reply(status || 'Waiting for video')
+  })
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.style) {
+      prefs = Subtly.normalize(changes.style.newValue)
+      schedule()
+    }
+  })
+  chrome.storage.local.get('style').then(({ style }) => {
+    prefs = Subtly.normalize(style)
+    schedule()
+  })
+})()

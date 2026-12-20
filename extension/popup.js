@@ -11,27 +11,39 @@ function render(settings) {
     if (typeof value === 'boolean') fields[name].checked = value
     else fields[name].value = value
   }
-  for (const slider of form.querySelectorAll('[type=range]')) slider.nextElementSibling.value = slider.value + '%'
+  for (const slider of form.querySelectorAll('[type=range]'))
+    slider.nextElementSibling.value = slider.value + '%'
   sample.style.alignItems = settings.position === 'top' ? 'start' : 'end'
   Object.assign(sample.querySelector('span').style, Subtly.style(settings, 300))
-  statusLine.textContent = settings.enabled ? message : 'Off · Using the player’s subtitles'
-  if (demo) parent.postMessage({subtly:settings}, '*')
+  statusLine.textContent = settings.enabled
+    ? message
+    : 'Off · Using the player’s subtitles'
+  if (demo) parent.postMessage({ subtly: settings }, '*')
 }
 function save(settings) {
   render(settings)
-  if (!demo) chrome.storage.local.set({style: settings})
+  if (!demo) chrome.storage.local.set({ style: settings })
 }
-form.oninput = () => save(Subtly.normalize({
-  ...Object.fromEntries(new FormData(form)), enabled:fields.enabled.checked, italic:fields.italic.checked
-}))
-form.onreset = event => {
+form.oninput = () =>
+  save(
+    Subtly.normalize({
+      ...Object.fromEntries(new FormData(form)),
+      enabled: fields.enabled.checked,
+      italic: fields.italic.checked,
+    }),
+  )
+form.onreset = (event) => {
   event.preventDefault()
   save(Subtly.normalize())
 }
 async function start() {
-  render(Subtly.normalize(demo ? {} : (await chrome.storage.local.get('style')).style))
+  render(
+    Subtly.normalize(
+      demo ? {} : (await chrome.storage.local.get('style')).style,
+    ),
+  )
   if (demo) return
-  const [tab] = await chrome.tabs.query({active:true, currentWindow:true})
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   async function check() {
     try {
       message = await chrome.tabs.sendMessage(tab.id, 'subtly:status')
