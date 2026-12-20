@@ -1,6 +1,12 @@
 name: Test and release
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to retry (e.g. v0.3.0)
+        type: string
+        required: true
   pull_request:
     branches: [main]
   push:
@@ -10,6 +16,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,30 +26,38 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Check release version
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         run: |
           version=$(node -p "require('./extension/manifest.json').version")
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Expected tag v$version, got $GITHUB_REF_NAME"
+          if [ "$RELEASE_TAG" != "v$version" ]; then
+            echo "::error::Expected tag v$version, got $RELEASE_TAG"
             exit 1
+          fi
+          git tag --list "$RELEASE_TAG" --format='%(contents)' > release-notes.txt
+          if ! grep -q '[^[:space:]]' release-notes.txt; then
+            git log -1 --format=%s > release-notes.txt
           fi
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         with:
           name: tested-extension
-          path: subtly.zip
+          path: |
+            subtly.zip
+            release-notes.txt
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -54,6 +71,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" subtly.zip \
+          gh release create "$RELEASE_TAG" subtly.zip \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Subtly $GITHUB_REF_NAME" --notes-from-tag
+            --title "Subtly $RELEASE_TAG" --notes-file release-notes.txt
