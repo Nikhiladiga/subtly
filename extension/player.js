@@ -98,19 +98,23 @@
     '.vjs-text-track-display',
     '.shaka-text-container',
     '.player-timedtext',
+    '.ytp-caption-window-container',
     '.atvwebplayersdk-captions-overlay',
     '.atvwebplayersdk-captions-text',
   ].join(',')
   function region(rect) {
+    const player = video.closest('#movie_player')
     let root = video.parentElement
     while (
+      !player &&
       root.parentElement &&
       root.parentElement !== document.body &&
       root.parentElement.getBoundingClientRect().height <= rect.height * 1.6
     )
       root = root.parentElement
     // A player may mount its caption plane as a sibling of the video wrapper.
-    if (root.parentElement === document.body) root = document.body
+    if (player) root = player
+    else if (root.parentElement === document.body) root = document.body
     for (const selector of [semantic, fallback]) {
       for (const el of root.querySelectorAll(selector)) {
         if (

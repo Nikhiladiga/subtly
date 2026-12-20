@@ -25,8 +25,10 @@ Captured in Chrome on macOS on 20 December 2026 with English subtitles. The exam
 | ![Large bottom captions on JioHotstar](assets/screenshots/jiohotstar.jpg) | ![Georgia bold subtitles on ZEE5](assets/screenshots/zee5.jpg) |
 | **Sun NXT · Thozha** | **Prime Video · Rangeela** |
 | ![Top captions on Sun NXT](assets/screenshots/sunnxt.jpg) | ![Two lines at the top of Prime Video](assets/screenshots/prime-video.jpg) |
-| **Netflix · White Chicks** | **What was checked** |
-| ![Bottom captions on Netflix](assets/screenshots/netflix.jpg) | Styled text appeared on all five. Top and bottom were captured on JioHotstar, ZEE5 and Netflix. ZEE5 also exercised fullscreen, disabling, typeface, weight and opacity. |
+| **Netflix · White Chicks** | **YouTube · Julian Treasure at TED** |
+| ![Bottom captions on Netflix](assets/screenshots/netflix.jpg) | ![Top captions on YouTube in fullscreen](assets/screenshots/youtube.jpg) |
+
+Styled text appeared on all six services. Top and bottom were captured on JioHotstar, ZEE5, Netflix and YouTube. ZEE5 and YouTube also exercised fullscreen and restoring the original captions. On YouTube, use **CC** to switch captions on or off. The extension targets the standard desktop player on www.youtube.com. Embedded players on other sites are outside its permissions.
 
 ## How it works
 
@@ -36,7 +38,7 @@ If nothing changes, check that a text subtitle track is selected, wait for dialo
 
 ## Privacy
 
-Subtly runs on hotstar.com, zee5.com, sunnxt.com, primevideo.com and netflix.com, including HTTPS subdomains. It stores one set of style preferences in Chrome’s local extension storage. It sends no telemetry, saves no subtitle history and has no screenshot permission. Streaming accounts and subscriptions are separate.
+Subtly runs on hotstar.com, zee5.com, sunnxt.com, primevideo.com and netflix.com, including HTTPS subdomains, plus www.youtube.com. It stores one set of style preferences in Chrome’s local extension storage. It sends no telemetry, saves no subtitle history and has no screenshot permission. Streaming accounts and subscriptions are separate.
 
 ## Website and tests
 

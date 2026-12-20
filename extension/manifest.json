@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Subtly",
   "description": "Change subtitle size, font, color, background and position as you watch.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "icons": {
     "16": "16.png",
     "48": "48.png",
@@ -22,7 +22,8 @@
         "https://*.zee5.com/*",
         "https://*.sunnxt.com/*",
         "https://*.primevideo.com/*",
-        "https://*.netflix.com/*"
+        "https://*.netflix.com/*",
+        "https://www.youtube.com/*"
       ],
       "js": [
         "settings.js",

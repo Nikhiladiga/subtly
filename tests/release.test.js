@@ -6,7 +6,7 @@ const { tmpdir } = require('node:os')
 const { execFileSync } = require('node:child_process')
 const { chromium } = require('playwright')
 
-test('the release ZIP matches the source and applies every control on all five origins', async (t) => {
+test('the release ZIP matches the source and applies every control on all six origins', async (t) => {
   const ext = fs.mkdtempSync(path.join(tmpdir(), 'subtly-'))
   t.after(() => fs.rmSync(ext, { recursive: true, force: true }))
   execFileSync('unzip', ['-q', 'subtly.zip', '-d', ext])
@@ -49,6 +49,7 @@ test('the release ZIP matches the source and applies every control on all five o
     'sunnxt.com': 'shaka-text-container',
     'primevideo.com': 'atvwebplayersdk-captions-overlay',
     'netflix.com': 'player-timedtext',
+    'youtube.com': 'ytp-caption-window-container',
   }
   await p.route('**/*', (route) =>
     route.fulfill({

@@ -242,3 +242,45 @@ test('unrelated fullscreen surfaces never receive background captions', async (t
   await p.evaluate(() => document.querySelector('section').requestFullscreen())
   await text.waitFor({ state: 'hidden' })
 })
+test('YouTube rolling captions update and CC off leaves no stale text', async (t) => {
+  const p = await fixture(
+    t,
+    '<div class="ytp-caption-window-container"><aside id="caption-window-1"><span class="ytp-caption-segment">A word</span></aside></div><button aria-label="Subtitles/closed captions">CC</button>',
+  )
+  const text = p.locator('subtly-layer span')
+  await text.waitFor()
+  await p
+    .locator('aside')
+    .evaluate((e) =>
+      e.insertAdjacentHTML('beforeend', '<span> at a time.</span>'),
+    )
+  await p.waitForFunction(
+    () =>
+      document.querySelector('subtly-layer')?.shadowRoot.textContent ===
+      'A word at a time.',
+  )
+  await p.locator('aside').evaluate((e) => e.remove())
+  await text.waitFor({ state: 'hidden' })
+  assert.equal(await p.locator('button').innerText(), 'CC')
+})
+test('YouTube ignores caption metadata outside the active player', async (t) => {
+  const p = await fixture(
+    t,
+    '<aside aria-label="Captions">Outside the player</aside>',
+  )
+  await p.evaluate(() => {
+    const v = document.querySelector('video')
+    const player = document.createElement('div')
+    player.id = 'movie_player'
+    v.before(player)
+    player.append(v)
+    player.insertAdjacentHTML(
+      'beforeend',
+      '<div class="ytp-caption-window-container"><aside>Dialogue</aside></div>',
+    )
+  })
+  const text = p.locator('subtly-layer span')
+  await text.waitFor()
+  await p.waitForTimeout(100)
+  assert.equal(await text.innerText(), 'Dialogue')
+})
