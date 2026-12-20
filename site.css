@@ -183,13 +183,36 @@ section {
   margin-bottom: 54px;
 }
 .tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 10px;
-  flex-wrap: wrap;
   padding: 15px;
 }
 .tabs button {
-  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 4px;
+  white-space: nowrap;
+}
+.tabs img {
+  border-radius: 4px;
+}
+@media (max-width: 1000px) {
+  .tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .tabs {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 10px;
+  }
+  .tabs button {
+    font-size: 11px;
+    gap: 6px;
+  }
 }
 .tabs button[aria-pressed='true'] {
   background: #111;
