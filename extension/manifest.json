@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Subtly",
   "description": "Change subtitle size, font, color, background and position as you watch.",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "icons": {
     "16": "16.png",
     "48": "48.png",

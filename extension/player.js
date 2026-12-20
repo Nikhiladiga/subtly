@@ -31,6 +31,7 @@
     layer.remove()
     sheet.remove()
     line.textContent = ''
+    rendered = ''
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw)
@@ -180,9 +181,88 @@
           box.right > rect.left &&
           box.left < rect.right
         )
-          return { el, text }
+          return { el, text, parts }
       }
     }
+  }
+  // Keep the player's rendered whitespace and line breaks. Never insert page
+  // markup into the shadow tree, only text and the four supported styles.
+  const vttColors = [
+    'white',
+    'lime',
+    'cyan',
+    'red',
+    'yellow',
+    'magenta',
+    'blue',
+    'black',
+  ]
+  function formattedRuns(roots, text, native) {
+    const runs = []
+    let offset = 0
+    function visit(node, style) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        while (offset < text.length && /\s/.test(text[offset])) offset++
+        const start = offset
+        for (const ch of node.data.replace(/\s/g, '')) {
+          while (offset < text.length && /\s/.test(text[offset])) offset++
+          if (!text.startsWith(ch, offset)) return false
+          offset += ch.length
+        }
+        if (offset > start) runs.push({ start, end: offset, style })
+        return true
+      }
+      if (node instanceof HTMLElement) {
+        const css = native ? null : getComputedStyle(node)
+        if (css?.display === 'none' || css?.opacity === '0') return true
+        if (css?.visibility === 'hidden') return true
+        style = { ...style }
+        if (node.matches('i, em') || /italic|oblique/.test(css?.fontStyle))
+          style.fontStyle = 'italic'
+        if (node.matches('b, strong') || Number(css?.fontWeight) >= 700)
+          style.fontWeight = Math.max(700, prefs.weight)
+        if (node.matches('u') || css?.textDecorationLine.includes('underline'))
+          style.textDecorationLine = 'underline'
+        if (native) {
+          const color = vttColors.find((c) => node.classList.contains(c))
+          if (color) style.color = color
+        } else {
+          style.color = css.color
+        }
+      }
+      for (const child of node.childNodes)
+        if (!visit(child, style)) return false
+      return true
+    }
+    for (const root of roots) if (!visit(root, {})) return []
+    if (text.slice(offset).trim()) return []
+    // Uniform player defaults should not override the user's chosen color.
+    if (!native) {
+      const base = getComputedStyle(source).color
+      for (const { style } of runs)
+        if (style.color === base || style.color === 'rgb(255, 255, 255)')
+          delete style.color
+    }
+    return runs.filter((run) => Object.keys(run.style).length)
+  }
+  let rendered = ''
+  function renderCue(text, roots, native) {
+    const runs = prefs.preserve ? formattedRuns(roots, text, native) : []
+    const key = JSON.stringify([text, runs])
+    if (key === rendered && line.textContent === text) return
+    rendered = key
+    const fragment = document.createDocumentFragment()
+    let offset = 0
+    for (const { start, end, style } of runs) {
+      if (start > offset) fragment.append(text.slice(offset, start))
+      const part = document.createElement('span')
+      Object.assign(part.style, style)
+      part.textContent = text.slice(start, end)
+      fragment.append(part)
+      offset = end
+    }
+    fragment.append(text.slice(offset))
+    line.replaceChildren(fragment)
   }
   let track
   function draw() {
@@ -208,10 +288,12 @@
       return clear()
     }
     const r = visibleRect(video)
-    const nativeText = Array.from(
+    const cues = Array.from(
       track?.activeCues || [],
-      (cue) => cue.getCueAsHTML?.().textContent || cue.text || '',
+      (cue) => cue.getCueAsHTML?.() || document.createTextNode(cue.text || ''),
     )
+    const nativeText = cues
+      .map((cue) => cue.textContent)
       .join('\n')
       .trim()
     // Check the site's own visibility before reapplying our marker this frame.
@@ -228,7 +310,7 @@
     const host = document.fullscreenElement || document.documentElement
     if (layer.parentNode !== host) host.append(layer)
     if (!sheet.isConnected) document.head.append(sheet)
-    if (line.textContent !== text) line.textContent = text
+    renderCue(text, el ? match.parts : cues, !el)
     Object.assign(line.style, Subtly.style(prefs, r.height))
     Object.assign(layer.style, {
       left: r.left + 'px',

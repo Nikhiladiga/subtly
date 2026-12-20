@@ -15,6 +15,9 @@ function render(settings) {
     slider.nextElementSibling.value = slider.value + '%'
   sample.style.alignItems = settings.position === 'top' ? 'start' : 'end'
   Object.assign(sample.querySelector('span').style, Subtly.style(settings, 300))
+  sample.querySelector('em').style.fontStyle = settings.preserve
+    ? 'italic'
+    : 'inherit'
   statusLine.textContent = settings.enabled
     ? message
     : 'Off · Using the player’s subtitles'
@@ -30,6 +33,7 @@ form.oninput = () =>
       ...Object.fromEntries(new FormData(form)),
       enabled: fields.enabled.checked,
       italic: fields.italic.checked,
+      preserve: fields.preserve.checked,
     }),
   )
 form.onreset = (event) => {

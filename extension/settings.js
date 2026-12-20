@@ -18,6 +18,7 @@ var Subtly = (() => {
       font: fonts.includes(s.font) ? s.font : fonts[0],
       size: number(s.size, 60, 200, 100),
       weight: number(s.weight, 300, 900, 600),
+      preserve: s.preserve !== false,
       italic: s.italic === true,
       color: color(s.color, '#ffffff'),
       background: color(s.background, '#101114'),
