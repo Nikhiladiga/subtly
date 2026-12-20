@@ -59,23 +59,31 @@
     resize.observe(video)
     video.textTracks.addEventListener('change', schedule)
   }
+  function visibleRect(video) {
+    const r = video.getBoundingClientRect()
+    const left = Math.max(0, r.left)
+    const top = Math.max(0, r.top)
+    return new DOMRect(
+      left,
+      top,
+      Math.max(0, Math.min(innerWidth, r.right) - left),
+      Math.max(0, Math.min(innerHeight, r.bottom) - top),
+    )
+  }
   function activeVideo() {
     let best,
       score = 0
     for (const v of document.querySelectorAll('video')) {
       if (document.fullscreenElement && !document.fullscreenElement.contains(v))
         continue
-      const r = v.getBoundingClientRect()
+      const r = visibleRect(v)
       if (
         r.width < 160 ||
         r.height < 90 ||
         !v.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       )
         continue
-      const area =
-        Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)) *
-        Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) *
-        (v.paused ? 1 : 2)
+      const area = r.width * r.height * (v.paused ? 1 : 2)
       if (area > score) {
         best = v
         score = area
@@ -196,7 +204,7 @@
       status = 'Use player fullscreen for styling'
       return clear()
     }
-    const r = video.getBoundingClientRect()
+    const r = visibleRect(video)
     const nativeText = Array.from(
       track?.activeCues || [],
       (cue) => cue.getCueAsHTML?.().textContent || cue.text || '',

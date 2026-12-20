@@ -284,3 +284,25 @@ test('YouTube ignores caption metadata outside the active player', async (t) => 
   await p.waitForTimeout(100)
   assert.equal(await text.innerText(), 'Dialogue')
 })
+
+test('oversized video keeps both caption positions inside the viewport', async (t) => {
+  const p = await fixture(
+    t,
+    '<aside data-testid="subtitle-container">Visible line</aside>',
+  )
+  await p.addStyleTag({
+    content:
+      'video {position:fixed; inset:-15vh -10vw; width:120vw; height:130vh}',
+  })
+  const cue = p.locator('subtly-layer span')
+  await cue.waitFor()
+  const height = p.viewportSize().height
+  const bottom = await cue.boundingBox()
+  assert.ok(bottom.y > height / 2 && bottom.y + bottom.height <= height)
+  await p.evaluate(() => update({ position: 'top' }))
+  await p.waitForFunction(
+    () => document.querySelector('subtly-layer').style.alignItems === 'start',
+  )
+  const top = await cue.boundingBox()
+  assert.ok(top.y >= 0 && top.y < height / 2)
+})
