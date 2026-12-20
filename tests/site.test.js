@@ -48,7 +48,7 @@ test('the ZEE5 gallery button loads the fullscreen capture at its own URL', asyn
   const image = page.locator('#still')
   assert.equal(
     await image.getAttribute('src'),
-    'assets/screenshots/zee5-fullscreen.jpg',
+    'assets/screenshots/zee5-hanu-man-fullscreen.jpg',
   )
   await image.evaluate((el) => el.decode())
 })
@@ -76,7 +76,15 @@ test('gallery and README pair each player name with its logo and screenshot', as
     assert.equal(await button.locator('img').getAttribute('src'), logo)
     await button.locator('img').evaluate((img) => img.decode())
     await button.click()
-    const src = await page.locator('#still').getAttribute('src')
+    const still = page.locator('#still')
+    await still.evaluate((image) => image.decode())
+    const src = await still.getAttribute('src')
+    const movie = await button.getAttribute('data-movie')
+    assert.ok(movie && readme.includes('· ' + movie))
+    assert.equal(
+      await still.getAttribute('alt'),
+      movie + ' with styled subtitles on ' + name,
+    )
     assert.ok(
       readme
         .split('\n')

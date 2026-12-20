@@ -60,5 +60,6 @@ for (const button of document.querySelectorAll('[data-file]'))
     for (const item of document.querySelectorAll('[data-file]'))
       item.setAttribute('aria-pressed', String(item === button))
     still.src = 'assets/screenshots/' + button.dataset.file + '.jpg'
-    still.alt = 'Styled subtitles on ' + button.textContent
+    still.alt =
+      button.dataset.movie + ' with styled subtitles on ' + button.textContent
   }

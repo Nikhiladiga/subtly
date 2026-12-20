@@ -20,13 +20,13 @@ Your changes apply immediately to supported players in open tabs. The switch res
 
 Captured in Chrome on macOS on 20 December 2026 with English subtitles. The examples show individual titles and player versions. Streaming services may change how they render captions.
 
-| <img src="assets/logos/jiohotstar.png" width="24" height="24" align="absmiddle" alt="" /> [JioHotstar](assets/screenshots/jiohotstar.jpg) · Holiday | <img src="assets/logos/zee5.jpg" width="24" height="24" align="absmiddle" alt="" /> [ZEE5](assets/screenshots/zee5-fullscreen.jpg) · Wanted |
+| <img src="assets/logos/jiohotstar.png" width="24" height="24" align="absmiddle" alt="" /> [JioHotstar](assets/screenshots/jiohotstar-endgame.jpg) · Avengers: Endgame | <img src="assets/logos/zee5.jpg" width="24" height="24" align="absmiddle" alt="" /> [ZEE5](assets/screenshots/zee5-hanu-man-fullscreen.jpg) · Hanu-Man |
 | --- | --- |
-| ![Large bottom captions on JioHotstar](assets/screenshots/jiohotstar.jpg) | ![Fullscreen subtitles on ZEE5](assets/screenshots/zee5-fullscreen.jpg) |
-| **<img src="assets/logos/sunnxt.png" width="24" height="24" align="absmiddle" alt="" /> [Sun NXT](assets/screenshots/sunnxt.jpg) · Thozha** | **<img src="assets/logos/prime-video.png" width="24" height="24" align="absmiddle" alt="" /> [Prime Video](assets/screenshots/prime-video.jpg) · Rangeela** |
-| ![Top captions on Sun NXT](assets/screenshots/sunnxt.jpg) | ![Two lines at the top of Prime Video](assets/screenshots/prime-video.jpg) |
-| **<img src="assets/logos/netflix.png" width="24" height="24" align="absmiddle" alt="" /> [Netflix](assets/screenshots/netflix.jpg) · White Chicks** | **<img src="assets/logos/youtube.png" width="24" height="24" align="absmiddle" alt="" /> [YouTube](assets/screenshots/youtube.jpg) · Julian Treasure at TED** |
-| ![Bottom captions on Netflix](assets/screenshots/netflix.jpg) | ![Top captions on YouTube in fullscreen](assets/screenshots/youtube.jpg) |
+| ![Jeremy Renner in Avengers: Endgame with styled subtitles on JioHotstar](assets/screenshots/jiohotstar-endgame.jpg) | ![Teja Sajja in Hanu-Man with styled subtitles on ZEE5](assets/screenshots/zee5-hanu-man-fullscreen.jpg) |
+| **<img src="assets/logos/sunnxt.png" width="24" height="24" align="absmiddle" alt="" /> [Sun NXT](assets/screenshots/sunnxt-enthiran.jpg) · Enthiran** | **<img src="assets/logos/prime-video.png" width="24" height="24" align="absmiddle" alt="" /> [Prime Video](assets/screenshots/prime-video-the-dark-knight.jpg) · The Dark Knight** |
+| ![Rajinikanth in Enthiran with styled subtitles on Sun NXT](assets/screenshots/sunnxt-enthiran.jpg) | ![Heath Ledger and Christian Bale in The Dark Knight with styled subtitles on Prime Video](assets/screenshots/prime-video-the-dark-knight.jpg) |
+| **<img src="assets/logos/netflix.png" width="24" height="24" align="absmiddle" alt="" /> [Netflix](assets/screenshots/netflix-the-amazing-spider-man.jpg) · The Amazing Spider-Man** | **<img src="assets/logos/youtube.png" width="24" height="24" align="absmiddle" alt="" /> [YouTube](assets/screenshots/youtube-the-batman.jpg) · The Batman (official trailer)** |
+| ![Andrew Garfield and Emma Stone in The Amazing Spider-Man with styled subtitles on Netflix](assets/screenshots/netflix-the-amazing-spider-man.jpg) | ![Robert Pattinson and Zoë Kravitz in The Batman (official trailer) with styled subtitles on YouTube](assets/screenshots/youtube-the-batman.jpg) |
 
 Styled text appeared on all six services. Top and bottom were captured on JioHotstar, ZEE5, Netflix and YouTube. ZEE5 and YouTube also exercised fullscreen and restoring the original captions. On YouTube, use **CC** to switch captions on or off. The extension targets the standard desktop player on www.youtube.com. Embedded players on other sites are outside its permissions.
 
