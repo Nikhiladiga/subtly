@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Subtly — Subtitle styling for Chrome</title>
+    <meta
+      name="description"
+      content="Make subtitles easier to read on JioHotstar, ZEE5, Sun NXT, Prime Video and Netflix. Try Subtly's controls live."
+    />
+    <link rel="icon" href="assets/icon.svg" />
+    <link rel="stylesheet" href="extension/notes.css" />
+    <link rel="stylesheet" href="site.css" />
+    <script src="extension/settings.js" defer></script>
+    <script src="scene.js" defer></script>
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a class="brand" href="./"
+          ><img width="35" height="35" src="assets/icon.svg" alt="" />Subtly</a
+        ><a href="#install">How to install</a
+        ><a href="https://github.com/Nikhiladiga/subtly">GitHub ↗</a>
+      </nav>
+      <header>
+        <h1>Subtitles <mark>too small?</mark></h1>
+        <p>
+          Change the size, color and position as you watch. One style follows
+          you across five streaming services.
+        </p>
+        <a class="cta" href="subtly.zip" download
+          >Download for Chrome <span>↓</span></a
+        >
+      </header>
+      <section aria-label="Try Subtly">
+        <div class="bar">
+          <h2 class="tag">01 / Live preview</h2>
+          <span>Try the controls</span>
+        </div>
+        <div class="try">
+          <div class="player">
+            <div id="screen">
+              <canvas
+                width="1200"
+                height="840"
+                aria-label="A sailboat passing a lighthouse at sunset"
+              ></canvas>
+              <div id="captions">
+                <div><span id="cue">We’re almost home.</span></div>
+              </div>
+            </div>
+            <div class="track">
+              <button id="play" aria-label="Pause animation">Ⅱ</button
+              ><span>Last light</span><progress value="0" max="24"></progress
+              ><time>00:00</time>
+            </div>
+          </div>
+          <iframe src="extension/popup.html" title="Subtitle controls"></iframe>
+        </div>
+        <p class="note">
+          This preview runs on the page. Your Chrome settings stay untouched.
+        </p>
+      </section>
+      <section>
+        <div class="bar">
+          <h2 class="tag">02 / In the player</h2>
+          <span>Desktop Chrome</span>
+        </div>
+        <div class="gallery">
+          <div
+            class="tabs"
+            role="group"
+            aria-label="Choose a player screenshot"
+          >
+            <button data-file="jiohotstar" aria-pressed="true">
+              JioHotstar</button
+            ><button data-file="zee5">ZEE5</button
+            ><button data-file="sunnxt">Sun NXT</button
+            ><button data-file="prime-video">Prime Video</button
+            ><button data-file="netflix">Netflix</button>
+          </div>
+          <img
+            id="still"
+            src="assets/screenshots/jiohotstar.jpg"
+            alt="Styled subtitles on JioHotstar"
+            loading="lazy"
+          />
+        </div>
+      </section>
+      <section id="install">
+        <div class="bar">
+          <h2 class="tag">03 / Installation</h2>
+          <span>Unpacked extension</span>
+        </div>
+        <ol>
+          <li>
+            <div>
+              <a href="subtly.zip" download>Download Subtly</a> and unzip it.
+              Keep the folder somewhere permanent.
+            </div>
+          </li>
+          <li>
+            <div>
+              Open <code>chrome://extensions</code> in Chrome. Turn on
+              <b>Developer mode</b>, click <b>Load unpacked</b> and select the
+              folder containing <code>manifest.json</code>.
+            </div>
+          </li>
+          <li>
+            <div>
+              Refresh your streaming tab. Turn on subtitles in the player, then
+              open <b>Subtly</b> from Chrome’s Extensions menu.
+            </div>
+          </li>
+        </ol>
+        <p>
+          Subtly styles text captions. It can’t change words baked into a video.
+          Streaming sites may change their players over time.
+        </p>
+      </section>
+      <footer>
+        <strong>Your style stays in this browser.</strong>
+        <p>
+          No account, analytics or saved dialogue. Subtly stores your
+          preferences locally and runs only on the five services above.
+        </p>
+        <a href="https://github.com/Nikhiladiga/subtly"
+          >Nikhil Adiga / GitHub ↗</a
+        >
+        · <a href="assets/subtly.mp4">Watch the demo</a>
+      </footer>
+    </main>
+  </body>
+</html>

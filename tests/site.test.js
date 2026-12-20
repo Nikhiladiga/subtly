@@ -1,0 +1,40 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright')
+const { pathToFileURL } = require('node:url')
+test('site preview responds to real popup inputs at phone and desktop widths', async (t) => {
+  const b = await chromium.launch({ channel: 'chromium' })
+  t.after(() => b.close())
+  const p = await b.newPage()
+  p.setDefaultTimeout(3000)
+  await p.goto(pathToFileURL('index.html').href)
+  assert.ok(
+    await p.evaluate(
+      () =>
+        document
+          .querySelector('canvas')
+          .getContext('2d')
+          .getImageData(10, 10, 1, 1).data[3] === 255,
+    ),
+  )
+  const panel = p.frameLocator('iframe')
+  for (const width of [375, 1366]) {
+    await p.setViewportSize({ width, height: 840 })
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    )
+    await panel.locator('[name=color]').fill('#fabb00')
+    await panel.getByText('Top', { exact: true }).click()
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#cue').style.color === 'rgb(250, 187, 0)' &&
+        document.querySelector('#captions').style.alignItems === 'start',
+    )
+    await panel.locator('button').click()
+    await p.waitForFunction(
+      () => document.querySelector('#captions').style.alignItems === 'end',
+    )
+  }
+})

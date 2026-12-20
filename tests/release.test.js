@@ -1,0 +1,113 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { tmpdir } = require('node:os')
+const { execFileSync } = require('node:child_process')
+const { chromium } = require('playwright')
+
+test('the release ZIP matches the source and applies every control on all five origins', async (t) => {
+  const ext = fs.mkdtempSync(path.join(tmpdir(), 'subtly-'))
+  t.after(() => fs.rmSync(ext, { recursive: true, force: true }))
+  execFileSync('unzip', ['-q', 'subtly.zip', '-d', ext])
+  const files = (dir) =>
+    fs
+      .readdirSync(dir, { recursive: true })
+      .filter(
+        (f) => fs.statSync(path.join(dir, f)).isFile() && !f.startsWith('.'),
+      )
+      .sort()
+  assert.deepEqual(files(ext), files('extension'))
+  for (const file of files(ext))
+    assert.ok(
+      fs
+        .readFileSync(path.join(ext, file))
+        .equals(fs.readFileSync(path.join('extension', file))),
+      file,
+    )
+  const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')))
+  assert.deepEqual(manifest.permissions, ['storage'])
+  const browser = await chromium.launchPersistentContext('', {
+    channel: 'chromium',
+    args: ['--disable-extensions-except=' + ext, '--load-extension=' + ext],
+  })
+  t.after(() => browser.close())
+  const popup = await browser.newPage()
+  popup.setDefaultTimeout(4000)
+  await popup.goto('chrome://extensions')
+  const id = await popup
+    .locator('extensions-item')
+    .filter({ hasText: 'Subtly' })
+    .getAttribute('id')
+  await popup.goto('chrome-extension://' + id + '/popup.html')
+  const p = await browser.newPage()
+  p.setDefaultTimeout(4000)
+  // Only local HTML is served. Live streaming verification is a separate manual run.
+  const classes = {
+    'hotstar.com': 'shaka-text-container',
+    'zee5.com': 'vjs-text-track-display',
+    'sunnxt.com': 'shaka-text-container',
+    'primevideo.com': 'atvwebplayersdk-captions-overlay',
+    'netflix.com': 'player-timedtext',
+  }
+  await p.route('**/*', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body:
+        '<main style="position:relative"><video width="800" height="500"></video><div style="position:absolute;bottom:20px" class="' +
+        classes[new URL(route.request().url()).hostname.slice(4)] +
+        '">Test caption</div></main>',
+    }),
+  )
+  const cue = p.locator('subtly-layer span')
+  for (const domain of Object.keys(classes)) {
+    await p.goto('https://www.' + domain + '/')
+    await cue.waitFor()
+    await popup.locator('[name=font]').selectOption('Georgia')
+    await popup.locator('[name=weight]').selectOption('700')
+    await popup.locator('[name=italic]').check()
+    await popup.locator('[name=color]').fill('#ffcc00')
+    await popup.locator('[name=background]').fill('#113355')
+    for (const [key, value] of [
+      ['size', 140],
+      ['opacity', 80],
+    ])
+      await popup.locator('[name=' + key + ']').evaluate((input, v) => {
+        input.value = v
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }, value)
+    await popup.getByText('Top', { exact: true }).click()
+    await p.waitForFunction(
+      () => document.querySelector('subtly-layer').style.alignItems === 'start',
+    )
+    const css = await cue.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [
+        s.fontSize,
+        s.fontFamily,
+        s.fontWeight,
+        s.fontStyle,
+        s.color,
+        s.backgroundColor,
+      ]
+    })
+    assert.deepEqual(css, [
+      '35px',
+      'Georgia, sans-serif',
+      '700',
+      'italic',
+      'rgb(255, 204, 0)',
+      'rgba(17, 51, 85, 0.8)',
+    ])
+    await popup.locator('.switch').click()
+    await cue.waitFor({ state: 'hidden' })
+    assert.equal(
+      await p
+        .locator('main div')
+        .evaluate((el) => getComputedStyle(el).opacity),
+      '1',
+    )
+    await popup.locator('button').click()
+    await cue.waitFor()
+  }
+})
