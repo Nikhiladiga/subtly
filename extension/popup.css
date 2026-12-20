@@ -1,0 +1,157 @@
+body {
+  width: 360px;
+}
+form {
+  padding: 14px 18px 16px;
+}
+header,
+label,
+.row,
+.options {
+  display: flex;
+  align-items: center;
+}
+header {
+  font: 700 27px Grotesk;
+  letter-spacing: -1.4px;
+  gap: 8px;
+  border-bottom: 1px solid;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.switch {
+  margin-left: auto;
+  position: relative;
+}
+.switch input,
+.options input {
+  position: absolute;
+  opacity: 0;
+}
+.switch i {
+  border: var(--rule);
+  padding: 3px 9px;
+  background: white;
+  font: 700 12px Mono;
+  letter-spacing: 0;
+}
+.switch i:before {
+  content: '□ OFF';
+}
+.switch input:checked + i {
+  background: var(--accent);
+}
+.switch input:checked + i:before {
+  content: '■ ON';
+}
+.switch:focus-within,
+.options label:focus-within {
+  outline: 2px solid;
+  outline-offset: 2px;
+}
+#sample {
+  height: 102px;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  padding: 6px;
+  background: #252525;
+  overflow: hidden;
+  border: var(--rule);
+  box-shadow: var(--offset);
+}
+#status {
+  font: 400 11px Mono;
+  margin: 12px 0 10px;
+  min-height: 16px;
+}
+fieldset {
+  background: white;
+  border: var(--rule);
+  box-shadow: var(--offset);
+  padding: 3px 12px;
+  margin: 0 0 13px;
+}
+fieldset > label,
+.row {
+  height: 39px;
+  justify-content: space-between;
+  font: 700 12px Mono;
+  text-transform: uppercase;
+}
+fieldset > label {
+  border-bottom: 1px solid #d3d3d3;
+}
+label,
+input,
+button,
+select {
+  cursor: pointer;
+}
+input,
+select {
+  margin: 0;
+  color: inherit;
+  accent-color: #111;
+}
+select,
+.options,
+input[type='color'] {
+  background: white;
+  border: 1px solid;
+  height: 27px;
+  border-radius: 0;
+}
+select,
+.options {
+  width: 168px;
+  font: 500 14px Grotesk;
+  text-transform: none;
+}
+select {
+  padding: 0 6px;
+}
+.options label {
+  flex: 1;
+  justify-content: center;
+  height: 100%;
+  position: relative;
+}
+.options label:has(:checked) {
+  background: #111;
+  color: white;
+}
+input[type='color'] {
+  width: 50px;
+  padding: 0 2px;
+}
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+input[type='range'] {
+  width: 120px;
+  margin-left: auto;
+  appearance: none;
+  background: #111;
+  height: 2px;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 16px;
+  border: 2px solid;
+  background: white;
+}
+output {
+  width: 48px;
+  text-align: right;
+}
+.demo #sample,
+.demo #status {
+  display: none;
+}
+.demo {
+  width: 100%;
+  background: transparent;
+}
