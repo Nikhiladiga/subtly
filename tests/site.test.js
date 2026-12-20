@@ -95,3 +95,32 @@ test('gallery and README pair each player name with its logo and screenshot', as
     )
   }
 })
+
+test('paper dots react locally, settle on exit and respect reduced motion', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(pathToFileURL('index.html').href)
+  await page.mouse.move(40, 152)
+  const dots = page.locator('.paper-dots')
+  await dots.waitFor({ state: 'attached', timeout: 1500 })
+  assert.equal(await dots.getAttribute('aria-hidden'), 'true')
+  assert.equal(
+    await dots.evaluate((el) => getComputedStyle(el).pointerEvents),
+    'none',
+  )
+  assert.ok((await dots.locator('i').count()) > 0)
+  await page.mouse.move(700, 240)
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.paper-dots i')].every(
+      (el) => el.getBoundingClientRect().left > 550,
+    ),
+  )
+  await page.evaluate(() =>
+    document.documentElement.dispatchEvent(new PointerEvent('pointerleave')),
+  )
+  await dots.locator('i').first().waitFor({ state: 'detached', timeout: 1500 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.mouse.move(100, 100)
+  assert.equal(await dots.locator('i').count(), 0)
+})
