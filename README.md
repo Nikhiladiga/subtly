@@ -4,7 +4,7 @@
 
 Change the look of subtitles while you watch in desktop Chrome. Adjust the typeface, size, weight, italics, text color, background color and opacity. Move a line to the top or bottom of the player, even while paused.
 
-[Download the extension ZIP](subtly.zip?raw=true) · [Watch the 19-second demo](assets/subtly.mp4) · [Website source](index.html)
+[Download the extension ZIP](subtly.zip?raw=true) · [Watch the 19-second demo](assets/subtly.mp4) · [Live website](https://nikhiladiga.github.io/subtly/) · [Privacy policy](https://nikhiladiga.github.io/subtly/privacy.html)
 
 ## Install
 
@@ -42,7 +42,7 @@ Subtly runs on hotstar.com, zee5.com, sunnxt.com, primevideo.com and netflix.com
 
 ## Website and tests
 
-Open [index.html](index.html) locally to try the interactive preview. The static site uses relative paths and can run from the repository root on GitHub Pages. No build step is required. The preview uses the same controls as the extension and an original animated scene. It does not modify saved preferences.
+Open [index.html](index.html) locally to try the interactive preview. GitHub Pages serves the static site from the root of the `gh-pages` branch. No build step is required. The preview uses the same controls as the extension and an original animated scene. It does not modify saved preferences.
 
 For automated checks, use Node.js 22 or newer, npm, zip and unzip.
 
