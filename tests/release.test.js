@@ -61,13 +61,23 @@ test('the release ZIP matches the source and applies every control on all six or
       body:
         '<main style="position:relative"><video width="800" height="500"></video><div style="position:absolute;bottom:20px" class="' +
         classes[new URL(route.request().url()).hostname.slice(4)] +
-        '">Test caption</div></main>',
+        '">Test <i>caption</i></div></main>',
     }),
   )
-  const cue = p.locator('subtly-layer span')
+  const cue = p.locator('subtly-layer div > span')
   for (const domain of Object.keys(classes)) {
     await p.goto('https://www.' + domain + '/')
     await cue.waitFor()
+    const preserve = popup.getByLabel('Preserve original formatting')
+    assert.equal(await preserve.isChecked(), true)
+    const emphasis = p
+      .locator('subtly-layer [style*="font-style: italic"]')
+      .last()
+    await emphasis.waitFor()
+    await preserve.uncheck()
+    await emphasis.waitFor({ state: 'hidden' })
+    await preserve.check()
+    await emphasis.waitFor()
     await popup.locator('[name=font]').selectOption('Georgia')
     await popup.locator('[name=weight]').selectOption('700')
     await popup.locator('[name=italic]').check()

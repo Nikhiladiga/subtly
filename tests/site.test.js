@@ -25,6 +25,12 @@ test('site preview responds to real popup inputs at phone and desktop widths', a
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     )
+    const preserve = panel.getByLabel('Preserve original formatting')
+    await p.locator('#cue em').waitFor()
+    await preserve.uncheck()
+    await p.locator('#cue em').waitFor({ state: 'detached' })
+    await preserve.check()
+    await p.locator('#cue em').waitFor()
     await panel.locator('[name=color]').fill('#fabb00')
     await panel.getByText('Top', { exact: true }).click()
     await p.waitForFunction(

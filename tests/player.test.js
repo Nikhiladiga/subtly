@@ -110,6 +110,19 @@ test('showing track, seek, disable, language change and replaced video', async (
   const text = p.locator('subtly-layer span')
   await text.waitFor()
   assert.equal(await text.innerText(), 'A cue')
+  await p.evaluate(() => {
+    track.activeCues[0].text = 'A <i>native</i> <c.cyan><u>cue</u></c>'
+    track.dispatchEvent(new Event('cuechange'))
+  })
+  const native = p.locator('subtly-layer div > span')
+  await native.locator('[style*="italic"]').waitFor()
+  assert.equal(await native.innerText(), 'A native cue')
+  assert.equal(
+    await native
+      .locator('[style*="underline"]')
+      .evaluate((n) => getComputedStyle(n).color),
+    'rgb(0, 255, 255)',
+  )
   await p.evaluate(async () => {
     const v = document.querySelector('video')
     v.currentTime = 1.3
@@ -305,4 +318,72 @@ test('oversized video keeps both caption positions inside the viewport', async (
   )
   const top = await cue.boundingBox()
   assert.ok(top.y >= 0 && top.y < height / 2)
+})
+
+test('preserves only safe inline formatting and updates paused captions', async (t) => {
+  const p = await fixture(
+    t,
+    '<aside id="captions" style="color:white">I <i>said <strong>never</strong></i><br><span style="color:cyan;text-decoration:underline" onclick="alert(1)">again</span><span hidden>hidden</span></aside>',
+  )
+  const cue = p.locator('subtly-layer div > span')
+  await cue.waitFor()
+  assert.equal(await cue.innerText(), 'I said never\nagain')
+  const styles = () =>
+    cue.evaluate((el) =>
+      [...el.children].map((n) => {
+        const s = getComputedStyle(n)
+        return [
+          n.textContent,
+          s.fontStyle,
+          s.fontWeight,
+          s.textDecorationLine,
+          s.color,
+        ]
+      }),
+    )
+  assert.ok(
+    (await styles()).some(
+      ([text, i, w]) => text === 'never' && i === 'italic' && +w >= 700,
+    ),
+  )
+  assert.ok(
+    (await styles()).some(
+      ([text, , , u, c]) =>
+        text === 'again' && u === 'underline' && c === 'rgb(0, 255, 255)',
+    ),
+  )
+  assert.equal(await cue.locator('[onclick]').count(), 0)
+  await p.evaluate(() => update({ preserve: false, color: '#ff0000' }))
+  await p.waitForFunction(
+    () =>
+      !document.querySelector('subtly-layer').shadowRoot.querySelector('span')
+        .childElementCount,
+  )
+  assert.equal(await cue.innerText(), 'I said never\nagain')
+  await p.evaluate(() => {
+    document.querySelector('strong').style.color = 'yellow'
+    update({ color: '#ff0000' })
+  })
+  await cue.locator('[style*="255, 255, 0"]').waitFor()
+  assert.equal(
+    await cue.evaluate((e) => getComputedStyle(e).color),
+    'rgb(255, 0, 0)',
+  )
+})
+
+test('retains a single speaker’s inline color and handles changes without new text', async (t) => {
+  const p = await fixture(
+    t,
+    '<aside id="captions" style="color:white"><span style="color:yellow">Hello!</span></aside>',
+  )
+  const line = p.locator('subtly-layer div > span')
+  await line.waitFor()
+  assert.equal(
+    await line.evaluate(
+      (n) => getComputedStyle(n.firstElementChild || n).color,
+    ),
+    'rgb(255, 255, 0)',
+  )
+  await p.locator('aside span').evaluate((n) => (n.style.color = 'cyan'))
+  await line.locator('[style*="0, 255, 255"]').waitFor()
 })

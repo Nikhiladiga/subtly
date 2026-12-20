@@ -8,6 +8,12 @@ function updatePreview() {
     ? settings
     : Subtly.normalize({ size: 70, opacity: 0, weight: 400 })
   Object.assign(cue.style, Subtly.style(active, screenBox.clientHeight))
+  const words = cue.textContent.split(' ')
+  if (settings.enabled && settings.preserve && words.length > 1) {
+    const emphasis = document.createElement('em')
+    emphasis.textContent = words.pop()
+    cue.replaceChildren(words.join(' ') + ' ', emphasis)
+  } else if (cue.firstElementChild) cue.textContent = cue.textContent
   captions.style.alignItems = active.position === 'top' ? 'start' : 'end'
 }
 window.addEventListener('message', (e) => {
@@ -31,12 +37,16 @@ function animate(now) {
     paint(time)
     progress.value = time
     clock.textContent = '00:' + String(Math.floor(time)).padStart(2, '0')
-    cue.textContent = [
+    const next = [
       'We’re almost home.',
       'Do you see that light?',
       'It’s been waiting for us.',
       'Just past the lighthouse.',
     ][Math.floor(time / 6)]
+    if (cue.textContent !== next) {
+      cue.textContent = next
+      updatePreview()
+    }
   }
   requestAnimationFrame(animate)
 }

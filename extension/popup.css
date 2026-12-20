@@ -74,7 +74,7 @@ fieldset {
 }
 fieldset > label,
 .row {
-  height: 39px;
+  height: 34px;
   justify-content: space-between;
   font: 700 12px Mono;
   text-transform: uppercase;

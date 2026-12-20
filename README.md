@@ -32,6 +32,8 @@ Styled text appeared on all six services. Top and bottom were captured on JioHot
 
 ## How it works
 
+**Preserve original formatting** is on by default. Subtly keeps inline italics, bold, underlining and distinct speaker colors when the player exposes them. Turn it off to apply a uniform style. Native captions support standard WebVTT color classes. Custom players use the selected text color for the caption container’s base color and white dialogue. A player that exposes only plain text cannot supply the original formatting.
+
 Subtly checks the active video for a showing subtitle or caption track. For custom players it looks for caption-specific attributes, then falls back to a short list of player-library classes. It measures the rendered text against the video and rejects controls and menus. A separate display layer follows the player, leaving timing and language selection to the streaming service.
 
 If a player was open when you installed or updated Subtly, open the popup to reconnect without restarting playback. If nothing changes, check Chrome’s site access, select a text subtitle track and wait for dialogue. Refresh the tab if the popup still cannot connect. Burned-in text, image subtitles, browser picture-in-picture and fullscreen on a bare video element are outside the supported path. Large or long captions may shrink to fit. Font weights depend on the typefaces installed on your device.
