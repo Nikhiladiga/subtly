@@ -63,7 +63,7 @@ The [popup](extension/popup.js) and [website demo](site.js) share the same [styl
 
 [Report a playback issue](https://github.com/Nikhiladiga/subtly/issues/new) with the service, title, timestamp, subtitle language and Chrome version. Include whether it happens in fullscreen.
 
-To run the tests, install Node.js 22 or newer, npm, `zip` and `unzip`. The tests use local video fixtures and a temporary Chromium profile. You don’t need a streaming account.
+To run the tests, install Node.js 22 or newer, npm, Python 3 and `unzip`. The tests use local video fixtures and a temporary Chromium profile. You don’t need a streaming account.
 
 ```sh
 npm ci
@@ -71,11 +71,18 @@ npx playwright install chromium
 npm test
 ```
 
-After editing the extension, rebuild the ZIP before running the tests. The release test checks the archive against the source.
+Run `npm run build` to package the contents of [`extension/`](extension/) into `subtly.zip`. The ZIP is ignored by Git. Each `npm test` run builds a fresh copy, compares it with the source and loads it in Chromium.
+
+### Publish a release
+
+Update the version in [manifest.json](extension/manifest.json), commit the changes and push `main`. Create an annotated tag with the same version and a short description of the changes. For example, for version 0.3.1, run
 
 ```sh
-(cd extension && zip -q -X ../subtly.zip *.png *.js *.css *.html *.svg manifest.json fonts/*)
+git tag -a v0.3.1 -m "Describe the changes in this release."
+git push origin v0.3.1
 ```
+
+[GitHub Actions](https://github.com/Nikhiladiga/subtly/actions) tests pull requests and pushes to `main`. On a matching version tag, it publishes the tested ZIP to [GitHub Releases](https://github.com/Nikhiladiga/subtly/releases) and uses the tag message as release notes.
 
 Cloudflare Pages deploys the website from `main`. The Chrome Web Store release is managed separately.
 
