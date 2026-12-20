@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong><a href="https://getsubtly.pages.dev/">Try the live demo</a></strong> &nbsp; · &nbsp;
-  <a href="https://getsubtly.pages.dev/subtly.zip">Download for Chrome</a> &nbsp; · &nbsp;
+  <a href="https://github.com/Nikhiladiga/subtly/releases/latest/download/subtly.zip">Download for Chrome</a> &nbsp; · &nbsp;
   <a href="https://getsubtly.pages.dev/assets/subtly.mp4">Watch the 19-second video</a>
 </p>
 
@@ -32,7 +32,7 @@ Select a screenshot to see it at full size. These examples were captured in Chro
 
 ## Install in Chrome
 
-1. [Download the ZIP](https://getsubtly.pages.dev/subtly.zip) and extract it to a folder you’ll keep. If you cloned this repo, use [`extension/`](extension/) instead.
+1. [Download the ZIP](https://github.com/Nikhiladiga/subtly/releases/latest/download/subtly.zip) and extract it to a folder you’ll keep. If you cloned this repo, use [`extension/`](extension/) instead.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the folder containing `manifest.json`.
 4. Start a video and enable subtitles in the player. On YouTube, turn on **CC**.
@@ -83,6 +83,8 @@ git push origin v0.3.1
 ```
 
 [GitHub Actions](https://github.com/Nikhiladiga/subtly/actions) tests pull requests and pushes to `main`. On a matching version tag, it publishes the tested ZIP to [GitHub Releases](https://github.com/Nikhiladiga/subtly/releases) and uses the tag message as release notes.
+
+If publishing fails before the release exists, open [Test and release](https://github.com/Nikhiladiga/subtly/actions/workflows/release.yml), select **Run workflow** on `main` and enter the existing tag to retry.
 
 Cloudflare Pages deploys the website from `main`. The Chrome Web Store release is managed separately.
 

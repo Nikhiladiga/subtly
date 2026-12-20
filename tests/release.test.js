@@ -188,3 +188,18 @@ test('opening Subtly reconnects an already-open ZEE5 player without a page reloa
     ),
   )
 })
+
+test('the website, README and old download URL point to the latest release asset', () => {
+  const url =
+    'https://github.com/Nikhiladiga/subtly/releases/latest/download/subtly.zip'
+  for (const file of ['index.html', 'README.md']) {
+    const links = fs
+      .readFileSync(file, 'utf8')
+      .match(/[^"(\s]*subtly\.zip(?=[")])/g)
+    assert.deepEqual(links, [url, url], file)
+  }
+  assert.equal(
+    fs.readFileSync('_redirects', 'utf8').trim(),
+    '/subtly.zip ' + url + ' 302',
+  )
+})
