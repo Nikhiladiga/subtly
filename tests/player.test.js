@@ -81,21 +81,50 @@ test('showing track, seek, disable, language change and replaced video', async (
   const p = await fixture(t)
   await p.evaluate(async () => {
     const v = document.querySelector('video')
-    const canvas = document.createElement('canvas')
-    v.srcObject = canvas.captureStream(5)
-    canvas.getContext('2d').fillRect(0, 0, 20, 20)
-    await v.play()
+    // Two seconds of mono PCM let Chrome seek deterministically without network media.
+    const wav = new Uint8Array(44 + 16000)
+    const view = new DataView(wav.buffer)
+    const tag = (offset, value) =>
+      wav.set(new TextEncoder().encode(value), offset)
+    tag(0, 'RIFF')
+    view.setUint32(4, wav.length - 8, true)
+    tag(8, 'WAVEfmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, 1, true)
+    view.setUint16(22, 1, true)
+    view.setUint32(24, 8000, true)
+    view.setUint32(28, 8000, true)
+    view.setUint16(32, 1, true)
+    view.setUint16(34, 8, true)
+    tag(36, 'data')
+    view.setUint32(40, 16000, true)
+    wav.fill(128, 44)
+    v.src = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }))
+    await new Promise((resolve) => (v.onloadeddata = resolve))
     window.track = v.addTextTrack('subtitles')
     track.mode = 'showing'
-    track.addCue(new VTTCue(0, 10, 'A cue'))
-    v.dispatchEvent(new Event('seeked'))
+    track.addCue(new VTTCue(0, 1, 'A cue'))
+    track.addCue(new VTTCue(1, 2, 'Second cue'))
+    v.currentTime = 0.2
   })
   const text = p.locator('subtly-layer span')
   await text.waitFor()
   assert.equal(await text.innerText(), 'A cue')
+  await p.evaluate(async () => {
+    const v = document.querySelector('video')
+    v.currentTime = 1.3
+    await new Promise((resolve) => (v.onseeked = resolve))
+  })
+  await p.waitForFunction(
+    () =>
+      document.querySelector('subtly-layer')?.shadowRoot.textContent ===
+      'Second cue',
+  )
   await p.evaluate(() => update({ enabled: false }))
   await text.waitFor({ state: 'hidden' })
   assert.equal(await p.evaluate(() => track.mode), 'showing')
+  assert.equal(await p.evaluate(() => track.activeCues[0].text), 'Second cue')
+  assert.equal(await p.locator('video[data-subtly-native]').count(), 0)
   await p.evaluate(() => update({}))
   await text.waitFor()
   await p.evaluate(() => (track.mode = 'disabled'))
@@ -144,4 +173,72 @@ test('a long caption fits at maximum size', async (t) => {
   await p.waitForTimeout(120)
   const box = await p.locator('subtly-layer span').boundingBox()
   assert.ok(box.y >= 8 && box.y + box.height <= 408)
+})
+test('a hidden language layer gives way to the newly selected one', async (t) => {
+  const p = await fixture(
+    t,
+    '<section><aside id="captions">Old</aside></section><section style="opacity:0"><aside id="subtitles">New</aside></section>',
+  )
+  const text = p.locator('subtly-layer span')
+  await text.waitFor()
+  assert.equal(await text.innerText(), 'Old')
+  await p.evaluate(() =>
+    document
+      .querySelectorAll('section')
+      .forEach((el, i) => (el.style.opacity = i)),
+  )
+  await p.waitForFunction(
+    () =>
+      document.querySelector('subtly-layer')?.shadowRoot.textContent === 'New',
+  )
+})
+test('subtitle language labels in interactive ancestors remain untouched', async (t) => {
+  const p = await fixture(
+    t,
+    ['dialog', 'button', 'option', 'menuitem', 'menuitemradio']
+      .map(
+        (role) =>
+          '<div role="' +
+          role +
+          '"><aside aria-label="Subtitles">English (CC)</aside></div>',
+      )
+      .join(''),
+  )
+  await p.waitForTimeout(200)
+  assert.equal(await p.locator('subtly-layer').count(), 0)
+})
+test('replacing only the video leaves the previous cue behind until the text changes', async (t) => {
+  const p = await fixture(t, '<aside id="captions">Old</aside>')
+  const text = p.locator('subtly-layer span')
+  await text.waitFor()
+  await p.evaluate(() =>
+    document
+      .querySelector('video')
+      .replaceWith(document.createElement('video')),
+  )
+  await p.waitForTimeout(1100)
+  assert.equal(await text.count(), 0)
+  await p.evaluate(() => (document.querySelector('aside').textContent = 'Next'))
+  await text.waitFor()
+  assert.equal(await text.innerText(), 'Next')
+})
+test('multi-line display contents is styled as one complete cue', async (t) => {
+  const p = await fixture(
+    t,
+    '<div class="shaka-text-container" style="display:contents"><aside>One</aside><aside>Two</aside></div>',
+  )
+  const text = p.locator('subtly-layer span')
+  await text.waitFor()
+  assert.equal(await text.innerText(), 'One\nTwo')
+  assert.equal(await p.locator('[data-subtly-original] > aside').count(), 2)
+})
+test('unrelated fullscreen surfaces never receive background captions', async (t) => {
+  const p = await fixture(
+    t,
+    '<aside id="captions">Old</aside><section>Other</section>',
+  )
+  const text = p.locator('subtly-layer span')
+  await text.waitFor()
+  await p.evaluate(() => document.querySelector('section').requestFullscreen())
+  await text.waitFor({ state: 'hidden' })
 })

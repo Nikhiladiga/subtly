@@ -4,7 +4,7 @@
 
 Change the look of subtitles while you watch in desktop Chrome. Adjust the typeface, size, weight, italics, text color, background color and opacity. Move a line to the top or bottom of the player, even while paused.
 
-[Download the extension ZIP](https://github.com/Nikhiladiga/subtly/raw/refs/heads/main/subtly.zip) · [Watch the 19-second demo](assets/subtly.mp4) · [Website source](index.html)
+[Download the extension ZIP](subtly.zip?raw=true) · [Watch the 19-second demo](assets/subtly.mp4) · [Website source](index.html)
 
 ## Install
 

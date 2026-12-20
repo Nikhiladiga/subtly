@@ -18,7 +18,7 @@
   line.dir = 'auto'
   const sheet = document.createElement('style')
   sheet.textContent = `
-    [data-subtly-original]{opacity:0!important}
+    [data-subtly-original], [data-subtly-original] > *{opacity:0!important}
     video[data-subtly-native]::cue{color:transparent!important;background:transparent!important;text-shadow:none!important}
   `
   function clear() {
@@ -46,7 +46,11 @@
     )
       schedule()
   })
+  // Some players recycle the caption container across episodes.
+  const previousCues = new WeakMap()
   function bind(next) {
+    if (source && video && !video.isConnected)
+      previousCues.set(source, line.textContent)
     clear()
     resize.disconnect()
     video?.textTracks.removeEventListener('change', schedule)
@@ -59,6 +63,8 @@
     let best,
       score = 0
     for (const v of document.querySelectorAll('video')) {
+      if (document.fullscreenElement && !document.fullscreenElement.contains(v))
+        continue
       const r = v.getBoundingClientRect()
       if (
         r.width < 160 ||
@@ -80,7 +86,7 @@
 
   // Only accept text-bearing, non-interactive regions over the active video.
   const interactive =
-    'button,a,input,select,[role=button],[role=menu],[role=listbox],[role=dialog],[role=slider],[contenteditable=true]'
+    'button,a,input,select,[role=button],[role=menu],[role=listbox],[role=dialog],[role=slider],[role=option],[role^=menuitem],[contenteditable=true]'
   const semantic = ['data-testid', 'data-uia', 'data-role', 'aria-label', 'id']
     .flatMap((attr) =>
       ['subtitle', 'caption', 'timedtext'].map(
@@ -109,8 +115,8 @@
       for (const el of root.querySelectorAll(selector)) {
         if (
           !(el instanceof HTMLElement) ||
-          el.matches(interactive) ||
-          el.closest('button,a,[role=menu],[role=listbox]') ||
+          (el.closest(interactive) &&
+            !el.closest(interactive).contains(video)) ||
           el.querySelector(interactive + ',video') ||
           /menu|setting|toggle|picker|control|button/i.test(
             [
@@ -132,21 +138,24 @@
           )
         )
           continue
-        const target =
-          getComputedStyle(el).display === 'contents'
-            ? el.firstElementChild
-            : el
-        if (
-          !target?.checkVisibility({
+        const visible = (node) =>
+          node.checkVisibility({
             visibilityProperty: true,
-            opacityProperty: target !== source,
+            opacityProperty: true,
           })
-        )
+        const parts =
+          getComputedStyle(el).display === 'contents'
+            ? Array.from(el.children).filter(visible)
+            : [el].filter(visible)
+        const text = parts
+          .map((part) => part.innerText?.trim())
+          .filter(Boolean)
+          .join('\n')
+        if (!text || text.length > 600 || previousCues.get(el) === text)
           continue
-        const text = target.innerText?.trim()
-        if (!text || text.length > 600) continue
+        previousCues.delete(el)
         const range = document.createRange()
-        range.selectNodeContents(target)
+        range.selectNodeContents(el)
         const box = range.getBoundingClientRect()
         if (
           box.width &&
@@ -156,7 +165,7 @@
           box.right > rect.left &&
           box.left < rect.right
         )
-          return target
+          return { el, text }
       }
     }
   }
@@ -190,8 +199,11 @@
     )
       .join('\n')
       .trim()
-    const el = nativeText ? null : region(r)
-    const text = nativeText || el?.innerText.trim()
+    // Check the site's own visibility before reapplying our marker this frame.
+    source?.removeAttribute('data-subtly-original')
+    const match = nativeText ? null : region(r)
+    const el = match?.el || null
+    const text = nativeText || match?.text
     status = track
       ? 'Waiting for the next subtitle'
       : 'Waiting for captions · Turn on subtitles'
