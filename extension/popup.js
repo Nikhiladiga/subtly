@@ -5,7 +5,7 @@ const statusLine = document.querySelector('#status')
 const demo = location.protocol !== 'chrome-extension:'
 if (demo) document.body.className = 'demo'
 for (const font of Subtly.fonts) fields.font.add(new Option(font, font))
-let message = 'Open a supported player and turn on subtitles.'
+let message = 'Connecting to the player…'
 function render(settings) {
   for (const [name, value] of Object.entries(settings)) {
     if (typeof value === 'boolean') fields[name].checked = value
@@ -43,16 +43,41 @@ async function start() {
     ),
   )
   if (demo) return
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  const [script] = chrome.runtime.getManifest().content_scripts
+  const [tab] = await chrome.tabs.query({
+    active: true,
+    currentWindow: true,
+    url: script.matches,
+  })
+  if (!tab) {
+    message = 'Open a supported site or check site access.'
+    if (fields.enabled.checked) statusLine.textContent = message
+    return
+  }
+  const readStatus = () => chrome.tabs.sendMessage(tab.id, 'subtly:status')
+  let attempted = false
   async function check() {
     try {
-      message = await chrome.tabs.sendMessage(tab.id, 'subtly:status')
+      message = await readStatus()
     } catch {
-      message = 'Open a supported player and turn on subtitles.'
+      // Chrome doesn't run new content scripts in tabs open before an update.
+      message = 'Can’t connect. Refresh this tab and reopen Subtly.'
+      if (!attempted) {
+        attempted = true
+        try {
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: script.js,
+          })
+          message = await readStatus()
+        } catch {
+          // The tab may have navigated or site access may have been revoked.
+        }
+      }
     }
     if (fields.enabled.checked) statusLine.textContent = message
+    setTimeout(check, 850)
   }
   check()
-  setInterval(check, 850)
 }
 start()

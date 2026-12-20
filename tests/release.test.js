@@ -26,7 +26,11 @@ test('the release ZIP matches the source and applies every control on all six or
       file,
     )
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')))
-  assert.deepEqual(manifest.permissions, ['storage'])
+  assert.deepEqual(manifest.permissions, ['storage', 'scripting'])
+  assert.deepEqual(
+    manifest.host_permissions,
+    manifest.content_scripts[0].matches,
+  )
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     args: ['--disable-extensions-except=' + ext, '--load-extension=' + ext],
@@ -111,4 +115,66 @@ test('the release ZIP matches the source and applies every control on all six or
     await popup.locator('button').click()
     await cue.waitFor()
   }
+})
+
+test('opening Subtly reconnects an already-open ZEE5 player without a page reload', async (t) => {
+  const ext = fs.mkdtempSync(path.join(tmpdir(), 'subtly-reconnect-'))
+  t.after(() => fs.rmSync(ext, { recursive: true, force: true }))
+  fs.cpSync('extension', ext, { recursive: true })
+  const file = path.join(ext, 'manifest.json')
+  const manifest = JSON.parse(fs.readFileSync(file))
+  // Model a tab opened before installation by skipping automatic injection.
+  manifest.content_scripts[0].exclude_matches = ['https://www.zee5.com/*']
+  fs.writeFileSync(file, JSON.stringify(manifest))
+  const browser = await chromium.launchPersistentContext('', {
+    channel: 'chromium',
+    args: ['--disable-extensions-except=' + ext, '--load-extension=' + ext],
+  })
+  t.after(() => browser.close())
+  const popup = await browser.newPage()
+  await popup.goto('chrome://extensions')
+  const id = await popup
+    .locator('extensions-item')
+    .filter({ hasText: 'Subtly' })
+    .getAttribute('id')
+  const player = await browser.newPage()
+  await player.route('**/*', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<main style="position:relative"><video width="800" height="500"></video><div class="vjs-text-track-display" style="position:absolute;bottom:20px">Paused dialogue</div></main>',
+    }),
+  )
+  await player.goto('https://www.zee5.com/movies/details/wanted/0-0-2463')
+  await player.evaluate(
+    () => (window.originalPlayer = document.querySelector('video')),
+  )
+  assert.equal(await player.locator('subtly-layer').count(), 0)
+  await popup.goto('chrome-extension://' + id + '/popup.html')
+  await popup.getByText('Live · Player captions').waitFor({ timeout: 3500 })
+  await popup.locator('[name=font]').selectOption('Verdana')
+  await popup.locator('[name=size]').evaluate((input) => {
+    input.value = '140'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await player.waitForFunction(
+    () => {
+      const cue = document
+        .querySelector('subtly-layer')
+        ?.shadowRoot.querySelector('span')
+      return (
+        cue?.style.fontSize === '35px' &&
+        cue.style.fontFamily.includes('Verdana')
+      )
+    },
+    null,
+    { timeout: 2500 },
+  )
+  await popup.reload()
+  await popup.getByText('Live · Player captions').waitFor({ timeout: 2500 })
+  assert.equal(await player.locator('subtly-layer').count(), 1)
+  assert.ok(
+    await player.evaluate(
+      () => window.originalPlayer === document.querySelector('video'),
+    ),
+  )
 })

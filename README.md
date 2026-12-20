@@ -11,7 +11,7 @@ Change the look of subtitles while you watch in desktop Chrome. Adjust the typef
 1. Extract [subtly.zip](subtly.zip) into a permanent folder, or use the [extension folder](extension) in this checkout.
 2. Open `chrome://extensions` in desktop Chrome and enable **Developer mode**.
 3. Select **Load unpacked** and choose the folder containing `manifest.json`.
-4. Refresh any open streaming tabs. Start a video and enable subtitles in the player.
+4. Start a video and enable subtitles in the player.
 5. Open **Subtly** from Chrome’s Extensions menu. Pin it for quicker access.
 
 Your changes apply immediately to supported players in open tabs. The switch restores the platform’s own captions. **Reset style** turns Subtly on and restores its initial settings.
@@ -34,11 +34,11 @@ Styled text appeared on all six services. Top and bottom were captured on JioHot
 
 Subtly checks the active video for a showing subtitle or caption track. For custom players it looks for caption-specific attributes, then falls back to a short list of player-library classes. It measures the rendered text against the video and rejects controls and menus. A separate display layer follows the player, leaving timing and language selection to the streaming service.
 
-If nothing changes, check that a text subtitle track is selected, wait for dialogue and refresh the tab after installing or updating. Burned-in text, image subtitles, browser picture-in-picture and fullscreen on a bare video element are outside the supported path. Large or long captions may shrink to fit. Font weights depend on the typefaces installed on your device.
+If a player was open when you installed or updated Subtly, open the popup to reconnect without restarting playback. If nothing changes, check Chrome’s site access, select a text subtitle track and wait for dialogue. Refresh the tab if the popup still cannot connect. Burned-in text, image subtitles, browser picture-in-picture and fullscreen on a bare video element are outside the supported path. Large or long captions may shrink to fit. Font weights depend on the typefaces installed on your device.
 
 ## Privacy
 
-Subtly runs on hotstar.com, zee5.com, sunnxt.com, primevideo.com and netflix.com, including HTTPS subdomains, plus www.youtube.com. It stores one set of style preferences in Chrome’s local extension storage. It sends no telemetry, saves no subtitle history and has no screenshot permission. Streaming accounts and subscriptions are separate.
+Subtly runs on hotstar.com, zee5.com, sunnxt.com, primevideo.com and netflix.com, including HTTPS subdomains, plus www.youtube.com. It uses Chrome’s scripting permission to reconnect the bundled player script on those same sites when an open tab stops responding. It stores one set of style preferences in Chrome’s local extension storage. It sends no telemetry, saves no subtitle history and has no screenshot permission. Streaming accounts and subscriptions are separate.
 
 ## Website and tests
 

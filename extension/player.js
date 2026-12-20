@@ -1,4 +1,7 @@
 ;(() => {
+  // A popup can reconnect just as Chrome runs the automatic content script.
+  if (globalThis.subtlyPlayerActive) return
+  globalThis.subtlyPlayerActive = true
   let prefs = Subtly.normalize(),
     video,
     source,
