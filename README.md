@@ -42,7 +42,7 @@ Subtly runs on hotstar.com, zee5.com, sunnxt.com, primevideo.com and netflix.com
 
 ## Website and tests
 
-Open [index.html](index.html) locally to try the interactive preview. Cloudflare Pages automatically deploys the static site from the root of the `gh-pages` branch. [GitHub Pages](https://nikhiladiga.github.io/subtly/) serves the same files as a fallback. No build step is required. The preview uses the same controls as the extension and an original animated scene. It does not modify saved preferences.
+Open [index.html](index.html) locally to try the interactive preview. Cloudflare Pages automatically deploys the static site from the root of the `gh-pages` branch. No build step is required. The preview uses the same controls as the extension and an original animated scene. It does not modify saved preferences.
 
 For automated checks, use Node.js 22 or newer, npm, zip and unzip.
 
