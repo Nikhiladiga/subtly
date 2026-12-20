@@ -46,6 +46,44 @@ test('the ZEE5 gallery button loads the fullscreen capture at its own URL', asyn
   await page.goto(pathToFileURL('index.html').href)
   await page.getByRole('button', { name: 'ZEE5' }).click()
   const image = page.locator('#still')
-  assert.equal(await image.getAttribute('src'), 'assets/screenshots/zee5-fullscreen.jpg')
+  assert.equal(
+    await image.getAttribute('src'),
+    'assets/screenshots/zee5-fullscreen.jpg',
+  )
   await image.evaluate((el) => el.decode())
+})
+
+test('gallery and README pair each player name with its logo and screenshot', async (t) => {
+  const readme = require('node:fs').readFileSync('README.md', 'utf8')
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(pathToFileURL('index.html').href)
+  for (const name of [
+    'JioHotstar',
+    'ZEE5',
+    'Sun NXT',
+    'Prime Video',
+    'Netflix',
+    'YouTube',
+  ]) {
+    const button = page.getByRole('button', { name, exact: true })
+    const slug = name
+      .toLowerCase()
+      .replace(' ', name === 'Prime Video' ? '-' : '')
+    const logo = 'assets/logos/' + slug + (name === 'ZEE5' ? '.jpg' : '.png')
+    assert.equal(await button.locator('img').count(), 1, name)
+    assert.equal(await button.locator('img').getAttribute('src'), logo)
+    await button.locator('img').evaluate((img) => img.decode())
+    await button.click()
+    const src = await page.locator('#still').getAttribute('src')
+    assert.ok(
+      readme
+        .split('\n')
+        .some(
+          (line) =>
+            line.includes(logo) && line.includes('[' + name + '](' + src + ')'),
+        ),
+    )
+  }
 })
