@@ -22,7 +22,7 @@ Captured in Chrome on macOS on 20 December 2026 with English subtitles. The exam
 
 | JioHotstar · Holiday | ZEE5 · Wanted |
 | --- | --- |
-| ![Large bottom captions on JioHotstar](assets/screenshots/jiohotstar.jpg) | ![Georgia bold subtitles on ZEE5](assets/screenshots/zee5.jpg) |
+| ![Large bottom captions on JioHotstar](assets/screenshots/jiohotstar.jpg) | ![Fullscreen subtitles on ZEE5](assets/screenshots/zee5-fullscreen.jpg) |
 | **Sun NXT · Thozha** | **Prime Video · Rangeela** |
 | ![Top captions on Sun NXT](assets/screenshots/sunnxt.jpg) | ![Two lines at the top of Prime Video](assets/screenshots/prime-video.jpg) |
 | **Netflix · White Chicks** | **YouTube · Julian Treasure at TED** |

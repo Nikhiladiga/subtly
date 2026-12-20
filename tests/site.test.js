@@ -38,3 +38,14 @@ test('site preview responds to real popup inputs at phone and desktop widths', a
     )
   }
 })
+
+test('the ZEE5 gallery button loads the fullscreen capture at its own URL', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(pathToFileURL('index.html').href)
+  await page.getByRole('button', { name: 'ZEE5' }).click()
+  const image = page.locator('#still')
+  assert.equal(await image.getAttribute('src'), 'assets/screenshots/zee5-fullscreen.jpg')
+  await image.evaluate((el) => el.decode())
+})
