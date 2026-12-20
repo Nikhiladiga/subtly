@@ -1,0 +1,46 @@
+const form = document.querySelector('form')
+const fields = form.elements
+const sample = document.querySelector('#sample')
+const statusLine = document.querySelector('#status')
+const demo = location.protocol !== 'chrome-extension:'
+if (demo) document.body.className = 'demo'
+for (const font of Subtly.fonts) fields.font.add(new Option(font, font))
+let message = 'Open a supported player and turn on subtitles.'
+function render(settings) {
+  for (const [name, value] of Object.entries(settings)) {
+    if (typeof value === 'boolean') fields[name].checked = value
+    else fields[name].value = value
+  }
+  for (const slider of form.querySelectorAll('[type=range]')) slider.nextElementSibling.value = slider.value + '%'
+  sample.style.alignItems = settings.position === 'top' ? 'start' : 'end'
+  Object.assign(sample.querySelector('span').style, Subtly.style(settings, 300))
+  statusLine.textContent = settings.enabled ? message : 'Off · Using the player’s subtitles'
+  if (demo) parent.postMessage({subtly:settings}, '*')
+}
+function save(settings) {
+  render(settings)
+  if (!demo) chrome.storage.local.set({style: settings})
+}
+form.oninput = () => save(Subtly.normalize({
+  ...Object.fromEntries(new FormData(form)), enabled:fields.enabled.checked, italic:fields.italic.checked
+}))
+form.onreset = event => {
+  event.preventDefault()
+  save(Subtly.normalize())
+}
+async function start() {
+  render(Subtly.normalize(demo ? {} : (await chrome.storage.local.get('style')).style))
+  if (demo) return
+  const [tab] = await chrome.tabs.query({active:true, currentWindow:true})
+  async function check() {
+    try {
+      message = await chrome.tabs.sendMessage(tab.id, 'subtly:status')
+    } catch {
+      message = 'Open a supported player and turn on subtitles.'
+    }
+    if (fields.enabled.checked) statusLine.textContent = message
+  }
+  check()
+  setInterval(check, 850)
+}
+start()

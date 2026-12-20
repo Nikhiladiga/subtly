@@ -1,0 +1,16 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const {normalize,style} = require('../extension/settings')
+test('safe defaults and bounds',()=>{
+  assert.equal(normalize().position,'bottom')
+  assert.equal(normalize({size:500}).size,200)
+  assert.equal(normalize({color:'url(x)',font:'bad'}).color,'#ffffff')
+  assert.equal(normalize({font:'bad'}).font,'Arial')
+})
+test('relative sizing, weight, italic and transparency',()=>{
+  const s=style({size:150,opacity:0,italic:true,weight:700},600)
+  assert.equal(s.fontSize,'45px')
+  assert.equal(s.fontStyle,'italic')
+  assert.equal(s.fontWeight,700)
+  assert.equal(s.backgroundColor,'#10111400')
+})
