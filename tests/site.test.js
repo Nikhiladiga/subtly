@@ -130,3 +130,21 @@ test('paper dots react locally, settle on exit and respect reduced motion', asyn
   await page.mouse.move(100, 100)
   assert.equal(await dots.locator('i').count(), 0)
 })
+
+test('social crawlers see the Subtly card without running JavaScript', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ javaScriptEnabled: false })
+  await page.goto(pathToFileURL('index.html').href)
+  const meta = (key) =>
+    page.locator(`head meta[property="${key}"], head meta[name="${key}"]`)
+      .getAttribute('content', { timeout: 1000 })
+  const image = 'https://getsubtly.pages.dev/assets/subtly-card.png'
+  assert.equal(await meta('og:image'), image)
+  assert.equal(await meta('twitter:image'), image)
+  assert.equal(await meta('twitter:card'), 'summary_large_image')
+  assert.match(await meta('og:title'), /Subtly/)
+  await page.goto(pathToFileURL('assets/subtly-card.png').href)
+  const dimensions = await page.locator('img').evaluate(img => [img.naturalWidth, img.naturalHeight])
+  assert.deepEqual(dimensions, [1200, 630])
+})
