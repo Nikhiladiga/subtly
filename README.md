@@ -1,8 +1,8 @@
 [![Subtly — Your subtitles. Your style. A Chrome extension for six video services.](assets/readme-cover.png)](https://getsubtly.pages.dev/)
 
 <p align="center">
-  <strong><a href="https://getsubtly.pages.dev/">Try the live demo</a></strong> &nbsp; · &nbsp;
-  <a href="https://github.com/Nikhiladiga/subtly/releases/latest/download/subtly.zip">Download for Chrome</a> &nbsp; · &nbsp;
+  <strong><a href="https://chromewebstore.google.com/detail/subtly/bmghahodmkipfeoaiifgclbpghhlcbcm">Add to Chrome</a></strong> &nbsp; · &nbsp;
+  <a href="https://getsubtly.pages.dev/">Try the live demo</a> &nbsp; · &nbsp;
   <a href="https://getsubtly.pages.dev/assets/subtly.mp4">Watch the 19-second video</a>
 </p>
 
@@ -13,7 +13,7 @@
 - **Too small?** Pick a typeface, adjust the weight and scale text from 60% to 200%.
 - **Bright scene?** Change the text color or add a background and adjust its opacity.
 - **Captions covering the action?** Move them to the top or bottom of the player.
-- **Different speakers?** Keep the original speaker colors, italics, bold and underlining when the player provides them. Turn off **Preserve original formatting** for a uniform look.
+- **Different speakers?** (GitHub release 0.3.0 only) Keep the original speaker colors, italics, bold and underlining when the player provides them. Turn off **Preserve original formatting** for a uniform look.
 
 <details>
 <summary><strong>See screenshots from all six players</strong></summary>
@@ -32,13 +32,23 @@ Select a screenshot to see it at full size. These examples were captured in Chro
 
 ## Install in Chrome
 
+1. [Open Subtly in the Chrome Web Store](https://chromewebstore.google.com/detail/subtly/bmghahodmkipfeoaiifgclbpghhlcbcm).
+2. Click **Add to Chrome**, then **Add extension** to confirm.
+3. Start a video and enable subtitles in the player. On YouTube, turn on **CC**.
+4. Open **Subtly** from Chrome’s Extensions menu. Pause on a line of dialogue and try changing its size.
+
+Switch Subtly off to restore the player’s own captions. **Reset style** turns Subtly back on with its default settings.
+
+<details>
+<summary><strong>Install manually from GitHub</strong></summary>
+
+The Chrome Web Store currently offers 0.2.2. To try **Preserve original formatting** in 0.3.0, use the GitHub release.
+
 1. [Download the ZIP](https://github.com/Nikhiladiga/subtly/releases/latest/download/subtly.zip) and extract it to a folder you’ll keep. If you cloned this repo, use [`extension/`](extension/) instead.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the folder containing `manifest.json`.
-4. Start a video and enable subtitles in the player. On YouTube, turn on **CC**.
-5. Open **Subtly** from Chrome’s Extensions menu. Pause on a line of dialogue and try changing its size.
 
-Switch Subtly off to restore the player’s own captions. **Reset style** turns Subtly back on with its default settings.
+</details>
 
 <details>
 <summary><strong>Subtitles haven’t changed?</strong></summary>

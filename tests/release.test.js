@@ -189,15 +189,20 @@ test('opening Subtly reconnects an already-open ZEE5 player without a page reloa
   )
 })
 
-test('the website, README and old download URL point to the latest release asset', () => {
+test('the website and README link to Subtly in the Chrome Web Store', () => {
+  const store =
+    'https://chromewebstore.google.com/detail/subtly/bmghahodmkipfeoaiifgclbpghhlcbcm'
+  for (const file of ['index.html', 'README.md']) {
+    const source = fs.readFileSync(file, 'utf8')
+    assert.ok(source.includes(`href="${store}"`), file)
+    const steps = source.split(file === 'index.html' ? 'id="install"' : '## Install in Chrome')[1]
+    assert.ok(steps.includes(store), file)
+  }
+})
+
+test('the old ZIP URL still redirects to the latest GitHub release', () => {
   const url =
     'https://github.com/Nikhiladiga/subtly/releases/latest/download/subtly.zip'
-  for (const file of ['index.html', 'README.md']) {
-    const links = fs
-      .readFileSync(file, 'utf8')
-      .match(/[^"(\s]*subtly\.zip(?=[")])/g)
-    assert.deepEqual(links, [url, url], file)
-  }
   assert.equal(
     fs.readFileSync('_redirects', 'utf8').trim(),
     '/subtly.zip ' + url + ' 302',
