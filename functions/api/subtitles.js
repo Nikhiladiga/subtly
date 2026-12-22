@@ -59,8 +59,31 @@ async function search(provider, { title, year, language }, api) {
     if (year) params.set('year', year)
     params.sort()
     const { data } = await api(open + '/subtitles?' + params)
-    for (const { attributes: a } of data)
+    // Fuzzy results can share only a sequel number with the requested movie.
+    const normalize = (name) =>
+      name
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{M}\p{N}]/gu, '')
+    const wanted = normalize(title)
+    for (const { attributes: a } of data) {
+      const feature = a.feature_details
+      if (year && feature?.year && String(feature.year) !== year) continue
+      const titles = [
+        feature?.title,
+        feature?.original_title,
+        feature?.movie_name,
+      ].filter(Boolean)
+      if (
+        wanted &&
+        titles.length &&
+        !titles.some(
+          (name) => normalize(name.replace(/\s*\(\d{4}\)$/, '')) === wanted,
+        )
+      )
+        continue
       for (const file of a.files) add(file.file_id, a.release || file.file_name)
+    }
   } else {
     const params = new URLSearchParams({
       film_name: title,

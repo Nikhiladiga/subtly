@@ -190,3 +190,27 @@ test('SubDL matches an English alias in parentheses for a regional movie', async
   )
   assert.equal((await res.json()).results.length, 1)
 })
+
+test('ignore fuzzy matches for unrelated sequels and other years', async () => {
+  const response = await request(
+    { ...query, title: 'Kalakalappu 2', year: '2018' },
+    async () =>
+      Response.json({
+        data: [
+          ['Incredibles 2', 2018],
+          ['Kalakalappu 2', 2017],
+          ['Kalakalappu-2', 2018],
+        ].map(([title, year], i) => ({
+          attributes: {
+            feature_details: { title, year },
+            files: [{ file_id: i + 1, file_name: title }],
+          },
+        })),
+      }),
+    { OPENSUBTITLES_KEY: 'open-key' },
+  )
+  assert.deepEqual(
+    (await response.json()).results.map((r) => r.id),
+    ['3'],
+  )
+})
