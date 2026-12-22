@@ -6,10 +6,57 @@
     <link rel="stylesheet" href="notes.css" />
     <link rel="stylesheet" href="files.css" />
     <script src="files.js" defer></script>
+    <script src="online.js" defer></script>
   </head>
   <body>
     <header><img width="30" src="48.png" alt="" />Subtitle file</header>
     <label>Choose SRT or VTT<input type="file" accept=".srt,.vtt" /></label>
+    <details id="online">
+      <summary>Find subtitles online</summary>
+      <form id="lookup">
+        <div class="row">
+          <input
+            id="movie"
+            aria-label="Movie title"
+            placeholder="Movie title"
+            required
+            maxlength="160"
+          />
+          <input
+            id="year"
+            aria-label="Release year"
+            placeholder="Year"
+            inputmode="numeric"
+            maxlength="4"
+            pattern="[0-9]{4}"
+          />
+        </div>
+        <select id="language" aria-label="Subtitle language">
+          <option value="en">English</option>
+          <option value="kn">Kannada</option>
+          <option value="ta">Tamil</option>
+          <option value="te">Telugu</option>
+          <option value="ml">Malayalam</option>
+          <option value="hi">Hindi</option>
+          <option value="bn">Bengali</option>
+          <option value="mr">Marathi</option>
+          <option value="es">Spanish</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="pt">Portuguese</option>
+          <option value="ar">Arabic</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+        </select>
+        <p>
+          Search sends these fields through Subtly on Cloudflare to
+          OpenSubtitles and SubDL. Apply requests the selected file.
+        </p>
+        <button>Search subtitles</button>
+      </form>
+      <p id="notice" role="status"></p>
+      <div id="results"></div>
+    </details>
     <p id="info" role="status"></p>
     <section hidden>
       <div class="row">

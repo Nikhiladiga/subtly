@@ -78,15 +78,27 @@ Start a movie, open Subtly and click **Subtitle file**. Choose a UTF-8 SRT or We
 
 One delay applies to the entire file. If the timing keeps drifting or scenes are missing, look for subtitles made for the same cut of the movie.
 
+### Find subtitles online
+
+In **Subtitle file**, expand **Find subtitles online**. Check the suggested movie title and year, select a language and click **Search subtitles**. If the title is missing, enter it manually. Choose **Apply** next to a release to load it directly into the player. You can use the same sync controls as for a local file.
+
+Search requires a configured Subtly service. Results depend on provider availability, language coverage and download quotas. Only use subtitles you have permission to use.
+
 ## What stays on your device
 
-Chrome stores your preferences locally. Subtly reads visible caption text to style the current line, saves no transcripts and sends no telemetry. It needs access to the six supported services and uses Chrome’s scripting permission to reconnect to open tabs. [Read the privacy policy](https://getsubtly.pages.dev/privacy).
+Chrome stores your preferences locally. Online searches send the title, year and language through Cloudflare to configured providers. Applying a result sends its provider and file ID. Local file contents, streaming URLs, audio and video stay in the browser. Subtly reads visible caption text to style the current line, saves no transcripts and sends no telemetry. It needs access to the six supported services and uses Chrome’s scripting permission to reconnect to open tabs. [Read the privacy policy](https://getsubtly.pages.dev/privacy).
 
 ## How it works
 
 The [player script](extension/player.js) looks for active HTML video captions first. For custom players it checks caption-related attributes, then falls back to known player classes. It draws the text in a separate layer over the video. For a [local file](extension/subtitles.js), Subtly uses the video’s playback position to find the active lines, including after a seek or playback speed change. It doesn’t capture audio or generate captions.
 
 The [popup](extension/popup.js) and [website demo](site.js) share the same [styling code](extension/settings.js). You can open [index.html](index.html) locally to try the controls without changing your saved preferences.
+
+### Configure online search
+
+The [Pages Function](functions/api/subtitles.js) handles requests at `/api/subtitles`. Set `OPENSUBTITLES_KEY` or `SUBDL_KEY` as encrypted Cloudflare Pages secrets for providers authorized for your deployment. Check the [OpenSubtitles consumer program](https://www.opensubtitles.com/en/consumers) and [SubDL terms](https://subdl.com/terms) before sharing access. Keep credentials out of the extension and source tree.
+
+The function allows the published extension origin. For unpacked testing, set `DEV_EXTENSION_ORIGIN` to `chrome-extension://` followed by the ID shown on Chrome’s Extensions page. For a separate deployment, update the service URL in [online.js](extension/online.js). Configure rate limits for the endpoint before public use. Origin checks alone cannot prevent clients outside Chrome from consuming a quota.
 
 ## Contribute
 

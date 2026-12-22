@@ -90,3 +90,57 @@ input[type='file'] {
   opacity: 0;
   cursor: pointer;
 }
+details {
+  margin-top: 14px;
+  background: white;
+  border: var(--rule);
+  box-shadow: var(--offset);
+  padding: 12px;
+}
+summary {
+  cursor: pointer;
+  font: 700 12px Mono;
+  text-transform: uppercase;
+}
+#lookup {
+  margin-top: 6px;
+}
+#lookup input {
+  min-width: 0;
+  font: inherit;
+  padding: 6px;
+  border: 1px solid;
+}
+#lookup p,
+#notice {
+  font-size: 13px;
+}
+#year {
+  max-width: 72px;
+}
+#lookup button {
+  background: var(--ink);
+  color: white;
+  width: 100%;
+}
+#results .row {
+  margin: 0;
+  border-top: 1px solid;
+  padding: 10px 0;
+}
+#results span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#results small {
+  display: block;
+  font: 700 11px Mono;
+  text-transform: uppercase;
+}
+#results button {
+  background: var(--accent);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

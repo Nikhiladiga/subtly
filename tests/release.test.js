@@ -250,7 +250,7 @@ test('file controls target the original tab and restore captions after removal',
   await p.route('**/*', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<main style="position:relative"><video width="800" height="500"></video><aside id="captions" style="position:absolute;top:200px">Original</aside></main>',
+      body: '<title>Robot (2010) | Sun NXT</title><main style="position:relative"><video width="800" height="500"></video><aside id="captions" style="position:absolute;top:200px">Original</aside></main>',
     }),
   )
   await p.goto('https://www.sunnxt.com/player/1')
@@ -260,6 +260,57 @@ test('file controls target the original tab and restore captions after removal',
   const opened = browser.waitForEvent('page')
   await popup.getByText('Subtitle file').click()
   const win = await opened
+  const calls = []
+  const { onRequest } = require('../functions/api/subtitles.js')
+  const endpoint = 'https://getsubtly.pages.dev/api/subtitles'
+  await win.route(endpoint, async (route) => {
+    const req = route.request()
+    const payload = req.postDataJSON()
+    calls.push(payload)
+    const request = new Request(endpoint, {
+      method: 'POST',
+      headers: req.headers(),
+      body: JSON.stringify(payload),
+    })
+    const response = await onRequest(
+      {
+        request,
+        env: {
+          DEV_EXTENSION_ORIGIN: 'chrome-extension://' + id,
+          SUBDL_KEY: 'test',
+        },
+      },
+      async (url) => {
+        if (url.includes('/movies/search'))
+          return Response.json({
+            results: [{ name: 'Robot', year: 2010, sd_id: 'sd1' }],
+          })
+        if (url.includes('/subtitles/search'))
+          return Response.json({
+            subtitles: [{ n_id: 'abc', release_name: 'Robot WEB' }],
+          })
+        return new Response('00:00:00,000 --> 00:00:02,000\nOnline cue')
+      },
+    )
+    await route.fulfill({
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: await response.text(),
+    })
+  })
+  await win.getByText('Find subtitles online').click()
+  await win.waitForFunction(
+    () => document.querySelector('#movie').value === 'Robot',
+  )
+  assert.equal(await win.locator('#year').inputValue(), '2010')
+  assert.deepEqual(calls, [])
+  await win.getByRole('button', { name: 'Search subtitles' }).click()
+  await win.getByRole('button', { name: 'Apply' }).click()
+  await line.filter({ hasText: 'Online cue' }).waitFor()
+  assert.deepEqual(calls, [
+    { title: 'Robot', year: '2010', language: 'en' },
+    { provider: 'SubDL', id: 'abc' },
+  ])
   const load = (text) =>
     win.locator('input[type=file]').setInputFiles({
       name: 'test.srt',
@@ -278,8 +329,8 @@ test('file controls target the original tab and restore captions after removal',
     '0',
   )
   await win.getByPlaceholder('Find a line').fill('second')
-  assert.equal(await win.locator('select option').count(), 1)
-  await win.locator('select').selectOption('1')
+  assert.equal(await win.locator('section select option').count(), 1)
+  await win.locator('section select').selectOption('1')
   await win.getByText('Sync this line to now').click()
   await line.filter({ hasText: 'Second' }).waitFor()
   await win.reload()
@@ -291,6 +342,12 @@ test('file controls target the original tab and restore captions after removal',
   await line.filter({ hasText: 'Original' }).waitFor()
   await load('00:00:00,000 --> 00:00:01,000\nAgain')
   await line.filter({ hasText: 'Again' }).waitFor()
+  await win.getByText('Find subtitles online').click()
+  await win.getByRole('button', { name: 'Search subtitles' }).click()
+  await win.getByRole('button', { name: 'Apply' }).waitFor()
   await p.evaluate(() => history.pushState({}, '', '/player/2'))
+  await win.getByRole('button', { name: 'Apply' }).click()
+  await win.getByText(/movie changed/).waitFor()
+  assert.equal(calls.length, 3)
   await line.filter({ hasText: 'Original' }).waitFor()
 })

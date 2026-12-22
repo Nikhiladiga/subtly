@@ -1,7 +1,7 @@
 const tab = Number(new URLSearchParams(location.search).get('tab'))
 const get = (selector) => document.querySelector(selector)
 const input = get('input[type=file]')
-const lines = get('select')
+const lines = get('section select')
 const info = get('#info')
 const search = get('input[type=search]')
 let id,
@@ -55,6 +55,7 @@ async function command(action, fields = {}) {
     get('output').value = id
       ? (state.delay > 0 ? '+' : '') + (state.delay / 1000).toFixed(3) + ' s'
       : ''
+    return true
   } catch {
     info.textContent =
       'Can’t reach the player. Reopen Subtly from the video tab.'
@@ -64,6 +65,7 @@ input.onchange = async () => {
   const [file] = input.files
   input.value = ''
   if (!file) return
+  get('#online').open = false
   if (!/\.(srt|vtt)$/i.test(file.name) || file.size > 2_000_000) {
     info.textContent = 'Choose an SRT or VTT file up to 2 MB.'
     return

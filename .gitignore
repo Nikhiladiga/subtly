@@ -4,3 +4,7 @@ node_modules/
 *.md
 !README.md
 /subtly.zip
+.wrangler/
+.dev.vars*
+.env
+.env.*

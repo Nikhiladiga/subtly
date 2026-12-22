@@ -435,3 +435,24 @@ test('external VTT follows real playback, pause, seek, disable and source change
   await loadAudio(p)
   await line.waitFor({ state: 'hidden' })
 })
+
+test('movie suggestions skip generic player labels and URL-shaped titles', async (t) => {
+  const p = await fixture(t, '<h1>Watch Enthiran (2010) | Sun NXT</h1>')
+  const title = () =>
+    p.evaluate(async () => {
+      const { title, year } = await send({
+        type: 'subtly:file',
+        action: 'movie',
+      })
+      return { title, year }
+    })
+  await p
+    .locator('video')
+    .evaluate((v) => v.setAttribute('aria-label', 'Video player'))
+  assert.deepEqual(await title(), { title: 'Enthiran', year: '2010' })
+  await p.evaluate(() => {
+    document.querySelector('h1').remove()
+    document.title = 'sunnxt.com/player/72184'
+  })
+  assert.deepEqual(await title(), { title: '', year: '' })
+})

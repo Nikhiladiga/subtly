@@ -294,10 +294,52 @@
       schedule()
     clock = requestAnimationFrame(tick)
   }
+  // The title is a local suggestion. The user reviews it before searching.
+  function movieInfo(target) {
+    const meta = (key) =>
+      document.querySelector('meta[property="' + key + '"]')?.content
+    const candidates = [
+      navigator.mediaSession?.metadata?.title,
+      document.querySelector('h1')?.innerText,
+      meta('og:title'),
+      target?.getAttribute('aria-label'),
+      document.title,
+    ]
+    for (const label of candidates) {
+      if (!label || /(?:https?:\/\/|www\.|\w+\.\w+\/)/i.test(label)) continue
+      const title = label
+        .replace(/^(?:watch|prime video:|netflix:)\s+/i, '')
+        .replace(
+          /\s+[-|–—]\s*(?:youtube|sun\s*nxt|netflix|prime video|zee5|(?:jio|disney\+\s*)?hotstar).*$/i,
+          '',
+        )
+        .replace(/\s*[(\[]((?:19|20)\d{2})[)\]].*$/, '')
+        .replace(/\s+(?:full movie|movie online|online in hd).*$/i, '')
+        .trim()
+      if (
+        !title ||
+        /^(?:sun\s*nxt|netflix|prime video|youtube|zee5|jiohotstar|video player|video|player)$/i.test(
+          title,
+        )
+      )
+        continue
+      const year =
+        label.match(/[(\[]((?:19|20)\d{2})[)\]]/)?.[1] ||
+        meta('video:release_date')?.match(/^\d{4}/)?.[0] ||
+        ''
+      return { title: title.slice(0, 160), year }
+    }
+    return { title: '', year: '' }
+  }
+  const documentId = crypto.getRandomValues(new Uint32Array(4)).join('-')
   function fileCommand(request) {
     validateFile()
     const target = activeVideo()
+    const movieId = documentId + titleKey()
+    if (request.action === 'movie') return { ...movieInfo(target), movieId }
     if (request.action === 'load') {
+      if (request.movieId && request.movieId !== movieId)
+        throw Error('The movie changed. Reopen Subtitle file and search again.')
       if (!target) throw Error('Start a video first, then choose your file.')
       const cues = SubtlyFiles.parse(request.text)
       external = {
