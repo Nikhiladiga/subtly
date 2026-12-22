@@ -2,8 +2,7 @@
 
 <p align="center">
   <strong><a href="https://chromewebstore.google.com/detail/subtly/bmghahodmkipfeoaiifgclbpghhlcbcm">Add to Chrome</a></strong> &nbsp; · &nbsp;
-  <a href="https://getsubtly.pages.dev/">Try the live demo</a> &nbsp; · &nbsp;
-  <a href="https://getsubtly.pages.dev/assets/subtly.mp4">Watch the 19-second video</a>
+  <a href="https://getsubtly.pages.dev/">Try the live demo</a>
 </p>
 
 **Subtly** lets you style subtitles in desktop Chrome while a video plays or pauses. Set your preferences once and keep them across JioHotstar, ZEE5, Sun NXT, Prime Video, Netflix and YouTube.
@@ -14,6 +13,16 @@
 - **Bright scene?** Change the text color or add a background and adjust its opacity.
 - **Captions covering the action?** Move them to the top or bottom of the player.
 - **Different speakers?** (GitHub release 0.3.0 only) Keep the original speaker colors, italics, bold and underlining when the player provides them. Turn off **Preserve original formatting** for a uniform look.
+
+## Before and after
+
+Each example shows the same frame with subtitles at 70% and 155%. Select a comparison to view it at full size.
+
+<p align="center">
+  <a href="assets/comparisons/01-JioHotstar.png"><img src="assets/comparisons/01-JioHotstar.png" width="32%" alt="JioHotstar, Avengers: Endgame. Small white captions become larger, bold yellow captions." /></a>
+  <a href="assets/comparisons/02-ZEE5.png"><img src="assets/comparisons/02-ZEE5.png" width="32%" alt="ZEE5, Hanu-Man. White captions become larger and bolder." /></a>
+  <a href="assets/comparisons/03-YouTube.png"><img src="assets/comparisons/03-YouTube.png" width="32%" alt="YouTube, The Batman trailer. Small white captions become larger, bold yellow captions." /></a>
+</p>
 
 <details>
 <summary><strong>See screenshots from all six players</strong></summary>
