@@ -250,7 +250,7 @@ test('file controls target the original tab and restore captions after removal',
   await p.route('**/*', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<title>Robot (2010) | Sun NXT</title><main style="position:relative"><video width="800" height="500"></video><aside id="captions" style="position:absolute;top:200px">Original</aside></main>',
+      body: '<title>Sun NXT</title><main style="position:relative"><div style="position:absolute;top:18px;left:400px;transform:translateX(-50%)">Robot (2010)</div><video width="800" height="500"></video><aside id="captions" style="position:absolute;top:200px">Original</aside></main>',
     }),
   )
   await p.goto('https://www.sunnxt.com/player/1')

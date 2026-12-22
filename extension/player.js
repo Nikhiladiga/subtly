@@ -294,6 +294,43 @@
       schedule()
     clock = requestAnimationFrame(tick)
   }
+  // Sun NXT uses a generic page title and centers the movie name above the video.
+  function sunTitle(video) {
+    if (
+      !video ||
+      !/(^|\.)sunnxt\.com$/.test(location.hostname) ||
+      !location.pathname.startsWith('/player/')
+    )
+      return
+    const box = video.getBoundingClientRect()
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    )
+    const range = document.createRange()
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const label = node.data.trim()
+      if (
+        !label ||
+        label.length > 150 ||
+        node.parentElement.closest(
+          'script,style,button,a,[role="button"],subtly-layer',
+        )
+      )
+        continue
+      range.selectNodeContents(node)
+      const rect = range.getBoundingClientRect()
+      if (
+        rect.height > 0 &&
+        rect.top >= box.top &&
+        rect.bottom <= box.top + box.height * 0.15 &&
+        Math.abs(rect.left + rect.width / 2 - box.left - box.width / 2) <
+          box.width * 0.05
+      )
+        return label
+    }
+  }
   // The title is a local suggestion. The user reviews it before searching.
   function movieInfo(target) {
     const meta = (key) =>
@@ -301,6 +338,7 @@
     const candidates = [
       navigator.mediaSession?.metadata?.title,
       document.querySelector('h1')?.innerText,
+      sunTitle(target),
       meta('og:title'),
       target?.getAttribute('aria-label'),
       document.title,
