@@ -116,3 +116,77 @@ test('download plain text without forwarding credentials to the file host', asyn
     assert.match((await res.json()).text, /Hello/)
   }
 })
+
+test('follow only same-path OpenSubtitles canonical search redirects', async () => {
+  const env = { OPENSUBTITLES_KEY: 'open-key' }
+  for (const host of ['api.opensubtitles.com', 'example.org']) {
+    let calls = 0
+    const res = await request(
+      query,
+      async (url, opts) => {
+        calls++
+        if (calls === 1)
+          return Response.redirect(
+            'https://' + host + '/api/v1/subtitles?query=robot',
+            301,
+          )
+        assert.equal(new URL(url).hostname, 'api.opensubtitles.com')
+        assert.equal(opts.headers['Api-Key'], 'open-key')
+        return Response.json({ data: [] })
+      },
+      env,
+    )
+    assert.equal(calls, host === 'example.org' ? 1 : 2)
+    assert.equal(
+      (await res.json()).warnings.length,
+      host === 'example.org' ? 1 : 0,
+    )
+  }
+})
+test('SubDL uses the individual file ID and never exposes keyed URLs', async () => {
+  const res = await request(
+    { ...query, year: '' },
+    async () =>
+      Response.json({
+        subtitles: [
+          {
+            n_id: 'abc',
+            release_name: 'Robot',
+            unpack_files: [
+              {
+                file_n_id: 'def',
+                name: 'Robot.srt',
+                url: 'https://api.subdl.com/subtitle/abc/def?api_key=private',
+              },
+            ],
+          },
+        ],
+      }),
+    { SUBDL_KEY: 'sub-key' },
+  )
+  const data = await res.json()
+  assert.ok(!JSON.stringify(data).includes('private'))
+  assert.equal(data.results[0].id, 'abc:def')
+  const file = await request(
+    { provider: 'SubDL', id: data.results[0].id },
+    async (url, opts) => {
+      assert.equal(String(url), 'https://api.subdl.com/subtitle/abc/def')
+      assert.equal(opts.headers.Authorization, 'Bearer sub-key')
+      return new Response('00:00:00,000 --> 00:00:01,000\nHello')
+    },
+  )
+  assert.equal(file.status, 200)
+})
+test('SubDL matches an English alias in parentheses for a regional movie', async () => {
+  const res = await request(
+    { ...query, title: 'Enthiran' },
+    async (url) =>
+      String(url).includes('/movies/')
+        ? Response.json({
+            results: [{ name: 'Enthiran (The Robot)', year: 2010, sd_id: 123 }],
+          })
+        : Response.json({ subtitles: [{ n_id: 'abc', name: 'Enthiran' }] }),
+    { SUBDL_KEY: 'sub-key' },
+  )
+  assert.equal((await res.json()).results.length, 1)
+})

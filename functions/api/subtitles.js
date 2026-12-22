@@ -20,7 +20,10 @@ const languages = [
 ]
 const validId = (provider, id) =>
   typeof id === 'string' &&
-  (provider === 'OpenSubtitles' ? /^\d{1,12}$/ : /^[\w-]{1,100}$/).test(id)
+  (provider === 'OpenSubtitles'
+    ? /^\d{1,12}$/
+    : /^[\w-]{1,100}(?::[\w-]{1,100})?$/
+  ).test(id)
 
 async function read(response, limit) {
   const reader = response.body.getReader()
@@ -49,11 +52,12 @@ async function search(provider, { title, year, language }, api) {
   }
   if (provider === 'OpenSubtitles') {
     const params = new URLSearchParams({
-      query: title,
+      query: title.toLowerCase(),
       languages: language,
       type: 'movie',
     })
     if (year) params.set('year', year)
+    params.sort()
     const { data } = await api(open + '/subtitles?' + params)
     for (const { attributes: a } of data)
       for (const file of a.files) add(file.file_id, a.release || file.file_name)
@@ -73,7 +77,11 @@ async function search(provider, { title, year, language }, api) {
         (m) =>
           String(m.year) === year &&
           [m.name, m.original_name].some(
-            (n) => n?.toLowerCase() === title.toLowerCase(),
+            (n) =>
+              n &&
+              [n, n.replace(/\s+\([^()]+\)$/, '')].some(
+                (alias) => alias.toLowerCase() === title.toLowerCase(),
+              ),
           ),
       )
       if (!match) return []
@@ -84,8 +92,11 @@ async function search(provider, { title, year, language }, api) {
     for (const file of subtitles) {
       // format=file returns only the first entry. Never guess inside a pack.
       if (file.unpack_files?.length > 1) continue
+      // The provider's direct URL contains the account key. Return only IDs.
+      const child = file.unpack_files?.[0]?.file_n_id
+      if (!file.n_id) continue
       add(
-        file.n_id,
+        child ? file.n_id + ':' + child : file.n_id,
         file.release_name || file.name || file.unpack_files?.[0]?.name,
       )
     }
@@ -139,12 +150,28 @@ export async function onRequest({ request, env }, fetcher = fetch) {
       503,
     )
   async function call(url, headers, body) {
-    const res = await fetcher(url, {
+    const options = {
       headers,
       redirect: 'manual',
       signal: AbortSignal.timeout(9000),
       ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
-    })
+    }
+    let res = await fetcher(url, options)
+    // Some searches redirect to a normalized query. Never forward a key
+    // to another origin or to a different API route.
+    if (
+      res.status === 301 &&
+      url.startsWith(open + '/subtitles?') &&
+      res.headers.has('location')
+    ) {
+      const next = new URL(res.headers.get('location'), url)
+      if (
+        next.origin + next.pathname === open + '/subtitles' &&
+        !next.username &&
+        !next.password
+      )
+        res = await fetcher(next.href, options)
+    }
     if (!res.ok)
       throw Error([406, 429].includes(res.status) ? 'quota' : 'provider')
     return res
@@ -171,7 +198,9 @@ export async function onRequest({ request, env }, fetcher = fetch) {
       let file
       if (provider === 'SubDL')
         file = await call(
-          sub + '/subtitles/' + id + '/download?format=file',
+          id.includes(':')
+            ? 'https://api.subdl.com/subtitle/' + id.replace(':', '/')
+            : sub + '/subtitles/' + id + '/download?format=file',
           providers.SubDL,
         )
       else {
