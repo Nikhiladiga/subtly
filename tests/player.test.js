@@ -26,10 +26,18 @@ async function fixture(t, markup = '') {
           },
         },
       },
-      runtime: { id: 'test', onMessage: { addListener() {} } },
+      runtime: {
+        id: 'test',
+        onMessage: {
+          addListener(fn) {
+            window.send = (request) =>
+              new Promise((resolve) => fn(request, {}, resolve))
+          },
+        },
+      },
     }
   })
-  for (const file of ['settings', 'player'])
+  for (const file of ['settings', 'subtitles', 'player'])
     await p.addScriptTag({ path: 'extension/' + file + '.js' })
   return p
 }
@@ -79,28 +87,9 @@ test('menus, unrelated subtitles and headings are not captions', async (t) => {
 })
 test('showing track, seek, disable, language change and replaced video', async (t) => {
   const p = await fixture(t)
+  await loadAudio(p)
   await p.evaluate(async () => {
     const v = document.querySelector('video')
-    // Two seconds of mono PCM let Chrome seek deterministically without network media.
-    const wav = new Uint8Array(44 + 16000)
-    const view = new DataView(wav.buffer)
-    const tag = (offset, value) =>
-      wav.set(new TextEncoder().encode(value), offset)
-    tag(0, 'RIFF')
-    view.setUint32(4, wav.length - 8, true)
-    tag(8, 'WAVEfmt ')
-    view.setUint32(16, 16, true)
-    view.setUint16(20, 1, true)
-    view.setUint16(22, 1, true)
-    view.setUint32(24, 8000, true)
-    view.setUint32(28, 8000, true)
-    view.setUint16(32, 1, true)
-    view.setUint16(34, 8, true)
-    tag(36, 'data')
-    view.setUint32(40, 16000, true)
-    wav.fill(128, 44)
-    v.src = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }))
-    await new Promise((resolve) => (v.onloadeddata = resolve))
     window.track = v.addTextTrack('subtitles')
     track.mode = 'showing'
     track.addCue(new VTTCue(0, 1, 'A cue'))
@@ -386,4 +375,63 @@ test('retains a single speaker’s inline color and handles changes without new 
   )
   await p.locator('aside span').evaluate((n) => (n.style.color = 'cyan'))
   await line.locator('[style*="0, 255, 255"]').waitFor()
+})
+
+async function loadAudio(p) {
+  await p.evaluate(async () => {
+    const v = document.querySelector('video')
+    // Two seconds of mono PCM let Chrome seek deterministically without network media.
+    const wav = new Uint8Array(44 + 16000)
+    const view = new DataView(wav.buffer)
+    const tag = (offset, value) =>
+      wav.set(new TextEncoder().encode(value), offset)
+    tag(0, 'RIFF')
+    view.setUint32(4, wav.length - 8, true)
+    tag(8, 'WAVEfmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, 1, true)
+    view.setUint16(22, 1, true)
+    view.setUint32(24, 8000, true)
+    view.setUint32(28, 8000, true)
+    view.setUint16(32, 1, true)
+    view.setUint16(34, 8, true)
+    tag(36, 'data')
+    view.setUint32(40, 16000, true)
+    wav.fill(128, 44)
+    v.src = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }))
+    await new Promise((resolve) => (v.onloadeddata = resolve))
+  })
+}
+
+test('external VTT follows real playback, pause, seek, disable and source change without native captions', async (t) => {
+  const p = await fixture(t)
+  await loadAudio(p)
+  const line = p.locator('subtly-layer div > span')
+  const result = await p.evaluate(() =>
+    send({
+      type: 'subtly:file',
+      action: 'load',
+      name: 'movie.vtt',
+      text: 'WEBVTT\n\n00:00.000 --> 00:00.500\nHello\n\n00:00.500 --> 00:01.900\nನಮಸ್ಕಾರ',
+    }),
+  )
+  assert.ok(result.id, result.error)
+  await line.filter({ hasText: 'Hello' }).waitFor()
+  await p.evaluate(async () => {
+    const v = document.querySelector('video')
+    v.playbackRate = 2
+    await v.play()
+  })
+  await line.filter({ hasText: 'ನಮಸ್ಕಾರ' }).waitFor()
+  await p.evaluate(() => document.querySelector('video').pause())
+  await p.waitForTimeout(800)
+  assert.equal(await line.innerText(), 'ನಮಸ್ಕಾರ')
+  await p.evaluate(() => (document.querySelector('video').currentTime = 0.1))
+  await line.filter({ hasText: 'Hello' }).waitFor()
+  await p.evaluate(() => update({ enabled: false }))
+  await line.waitFor({ state: 'hidden' })
+  await p.evaluate(() => update({ enabled: true }))
+  await line.filter({ hasText: 'Hello' }).waitFor()
+  await loadAudio(p)
+  await line.waitFor({ state: 'hidden' })
 })

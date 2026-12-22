@@ -58,6 +58,18 @@ async function start() {
     if (fields.enabled.checked) statusLine.textContent = message
     return
   }
+  const files = document.querySelector('#files')
+  files.href = chrome.runtime.getURL('files.html?tab=' + tab.id)
+  files.hidden = false
+  files.onclick = (event) => {
+    event.preventDefault()
+    chrome.windows.create({
+      url: files.href,
+      type: 'popup',
+      width: 420,
+      height: 590,
+    })
+  }
   const readStatus = () => chrome.tabs.sendMessage(tab.id, 'subtly:status')
   let attempted = false
   async function check() {

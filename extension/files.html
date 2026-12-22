@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Subtitle file · Subtly</title>
+    <link rel="stylesheet" href="notes.css" />
+    <link rel="stylesheet" href="files.css" />
+    <script src="files.js" defer></script>
+  </head>
+  <body>
+    <header><img width="30" src="48.png" alt="" />Subtitle file</header>
+    <label>Choose SRT or VTT<input type="file" accept=".srt,.vtt" /></label>
+    <p id="info" role="status"></p>
+    <section hidden>
+      <div class="row">
+        <strong id="name"></strong><button id="remove">Remove</button>
+      </div>
+      <div class="row">
+        <button id="earlier">Earlier</button><output></output
+        ><button id="later">Later</button>
+      </div>
+      <div class="row">
+        Adjust by 0.1 seconds<button id="reset">Reset delay</button>
+      </div>
+      <p>Pause when a line starts, then pick it below.</p>
+      <input type="search" placeholder="Find a line" aria-label="Find a line" />
+      <select aria-label="Subtitle line"></select>
+      <button id="sync">Sync this line to now</button>
+    </section>
+    <footer>
+      UTF-8 · Up to 2 MB · Only for this video<br />Closing this window keeps
+      subtitles on.
+    </footer>
+  </body>
+</html>

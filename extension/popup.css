@@ -155,3 +155,17 @@ output {
   width: 100%;
   background: transparent;
 }
+#files {
+  float: right;
+  background: var(--accent);
+  color: inherit;
+  text-decoration: none;
+  border: var(--rule);
+  box-shadow: 2px 2px var(--ink);
+  padding: 5px 10px;
+  font: 700 12px Mono;
+  text-transform: uppercase;
+}
+#files::after {
+  content: ' ↗';
+}

@@ -1,0 +1,92 @@
+body {
+  margin: 18px;
+  font-size: 14px;
+}
+header,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  font: 700 26px Grotesk;
+  letter-spacing: -1px;
+  border-bottom: 1px solid;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+label,
+section {
+  display: block;
+  background: white;
+  border: var(--rule);
+  box-shadow: var(--offset);
+  padding: 12px;
+}
+section[hidden] {
+  display: none;
+}
+label,
+#sync {
+  background: var(--accent);
+  cursor: pointer;
+}
+label,
+footer {
+  font: 700 12px Mono;
+  text-transform: uppercase;
+}
+input,
+select,
+#sync {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+input[type='search'],
+select {
+  font: inherit;
+  padding: 5px;
+  border: 1px solid;
+  background: white;
+}
+.row {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+output {
+  font-size: 16px;
+}
+p {
+  margin: 12px 0 6px;
+}
+footer {
+  margin-top: 18px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+label {
+  position: relative;
+  text-align: center;
+}
+label::before {
+  content: '+ ';
+}
+label:focus-within {
+  outline: 3px double;
+  outline-offset: 2px;
+}
+input[type='file'] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}

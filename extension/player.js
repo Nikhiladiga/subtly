@@ -264,10 +264,82 @@
     fragment.append(text.slice(offset))
     line.replaceChildren(fragment)
   }
-  let track
+  let track, external, clock
+  function titleKey() {
+    return (
+      location.pathname + '?' + new URLSearchParams(location.search).get('v')
+    )
+  }
+  function discardFile() {
+    external = null
+    cancelAnimationFrame(clock)
+    schedule()
+  }
+  function validateFile() {
+    if (
+      external &&
+      (!external.video.isConnected ||
+        external.src !== external.video.currentSrc ||
+        external.title !== titleKey())
+    )
+      discardFile()
+  }
+  function fileTime() {
+    return Math.round(external.video.currentTime * 1000) - external.delay
+  }
+  // Only redraw the overlay when the set of visible lines changes.
+  function tick() {
+    if (!external || !prefs.enabled || external.video.paused) return
+    if (SubtlyFiles.at(external.cues, fileTime()).join() !== external.visible)
+      schedule()
+    clock = requestAnimationFrame(tick)
+  }
+  function fileCommand(request) {
+    validateFile()
+    const target = activeVideo()
+    if (request.action === 'load') {
+      if (!target) throw Error('Start a video first, then choose your file.')
+      const cues = SubtlyFiles.parse(request.text)
+      external = {
+        video: target,
+        src: target.currentSrc,
+        title: titleKey(),
+        name: request.name,
+        cues,
+        delay: 0,
+        id: crypto.getRandomValues(new Uint32Array(4)).join('-'),
+      }
+    } else if (request.action !== 'read') {
+      if (!external || external.id !== request.id)
+        throw Error('The video or file changed. Reopen Subtitle file.')
+      if (request.action === 'remove') discardFile()
+      if (request.action === 'adjust') external.delay += request.delta
+      if (request.action === 'reset') external.delay = 0
+      if (request.action === 'sync') {
+        if (target !== external.video)
+          throw Error('Return to the original video to sync.')
+        external.delay =
+          Math.round(target.currentTime * 1000) -
+          external.cues[request.index].start
+      }
+    }
+    schedule()
+    if (!external) return {}
+    const { id, name, cues, delay } = external
+    const result = { id, name, delay, enabled: prefs.enabled }
+    if (['load', 'read'].includes(request.action)) {
+      result.lines = cues.map(({ start, text }) => [start, text.slice(0, 160)])
+      const time = fileTime()
+      result.index =
+        SubtlyFiles.at(cues, time)[0] ?? cues.findIndex((c) => c.start >= time)
+    }
+    return result
+  }
   function draw() {
     frame = 0
     if (!chrome.runtime?.id) return stop()
+    validateFile()
+    cancelAnimationFrame(clock)
     const next = prefs.enabled ? activeVideo() : null
     if (next !== video) bind(next)
     const showing =
@@ -288,29 +360,57 @@
       return clear()
     }
     const r = visibleRect(video)
-    const cues = Array.from(
-      track?.activeCues || [],
-      (cue) => cue.getCueAsHTML?.() || document.createTextNode(cue.text || ''),
-    )
+    const local = external?.video === video
+    let cues
+    if (local) {
+      const indices = SubtlyFiles.at(external.cues, fileTime())
+      external.visible = indices.join()
+      if (!video.paused) clock = requestAnimationFrame(tick)
+      cues = indices.slice(0, 8).map((i) => {
+        const { text } = external.cues[i]
+        return new VTTCue(
+          0,
+          1,
+          text.replace(/<br\s*\/?>/gi, '\n'),
+        ).getCueAsHTML()
+      })
+    } else
+      cues = Array.from(
+        track?.activeCues || [],
+        (cue) =>
+          cue.getCueAsHTML?.() || document.createTextNode(cue.text || ''),
+      )
     const nativeText = cues
       .map((cue) => cue.textContent)
       .join('\n')
       .trim()
     // Check the site's own visibility before reapplying our marker this frame.
     source?.removeAttribute('data-subtly-original')
-    const match = nativeText ? null : region(r)
+    const match = !local && nativeText ? null : region(r)
     const el = match?.el || null
-    const text = nativeText || match?.text
+    const text = local ? nativeText : nativeText || match?.text
     status = track
       ? 'Waiting for the next subtitle'
       : 'Waiting for captions · Turn on subtitles'
-    if (!text) return clear()
+    if (!local && !text) return clear()
     if (el !== source) clear()
     source = el
+    if (!sheet.isConnected) document.head.append(sheet)
+    if (local) {
+      status = 'Live · Subtitle file'
+      video.setAttribute('data-subtly-native', '')
+      el?.setAttribute('data-subtly-original', '')
+      if (!text) {
+        layer.remove()
+        line.textContent = ''
+        rendered = ''
+        return
+      }
+    }
+    if (!local && el) video.removeAttribute('data-subtly-native')
     const host = document.fullscreenElement || document.documentElement
     if (layer.parentNode !== host) host.append(layer)
-    if (!sheet.isConnected) document.head.append(sheet)
-    renderCue(text, el ? match.parts : cues, !el)
+    renderCue(text, !local && el ? match.parts : cues, local || !el)
     Object.assign(line.style, Subtly.style(prefs, r.height))
     Object.assign(layer.style, {
       left: r.left + 'px',
@@ -329,11 +429,16 @@
     if (block.offsetHeight > r.height * 0.84) return clear()
     if (el) el.setAttribute('data-subtly-original', '')
     else video.setAttribute('data-subtly-native', '')
-    status = 'Live · ' + (el ? 'Player captions' : 'Native captions')
+    if (!local)
+      status = 'Live · ' + (el ? 'Player captions' : 'Native captions')
   }
   const events = [
     'play',
     'pause',
+    'seeking',
+    'ratechange',
+    'ended',
+    'emptied',
     'seeked',
     'loadedmetadata',
     'fullscreenchange',
@@ -341,6 +446,7 @@
     'scroll',
   ]
   function stop() {
+    cancelAnimationFrame(clock)
     observer.disconnect()
     bind(null)
     track?.removeEventListener('cuechange', schedule)
@@ -356,6 +462,14 @@
     characterData: true,
   })
   chrome.runtime.onMessage.addListener((request, sender, reply) => {
+    if (request?.type === 'subtly:file') {
+      try {
+        reply(fileCommand(request))
+      } catch (error) {
+        reply({ error: error.message })
+      }
+      return
+    }
     if (request === 'subtly:status') reply(status || 'Waiting for video')
   })
   chrome.storage.onChanged.addListener((changes, area) => {

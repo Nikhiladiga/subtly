@@ -124,6 +124,27 @@ test('the release ZIP matches the source and applies every control on all six or
     )
     await popup.locator('button').click()
     await cue.waitFor()
+    const send = (request) =>
+      popup.evaluate(async (request) => {
+        const [tab] = await chrome.tabs.query({
+          active: true,
+          currentWindow: true,
+        })
+        return chrome.tabs.sendMessage(tab.id, {
+          type: 'subtly:file',
+          ...request,
+        })
+      }, request)
+    const loaded = await send({
+      action: 'load',
+      name: 'movie.vtt',
+      text: 'WEBVTT\n\n00:00.000 --> 00:04.000\nExternal',
+    })
+    assert.ok(loaded.id, loaded.error)
+    await cue.filter({ hasText: 'External' }).waitFor()
+    await send({ action: 'remove', id: loaded.id })
+    await cue.filter({ hasText: 'Test caption' }).waitFor()
+    assert.equal(await p.locator('video[data-subtly-native]').count(), 0)
   }
 })
 
@@ -195,7 +216,9 @@ test('the website and README link to Subtly in the Chrome Web Store', () => {
   for (const file of ['index.html', 'README.md']) {
     const source = fs.readFileSync(file, 'utf8')
     assert.ok(source.includes(`href="${store}"`), file)
-    const steps = source.split(file === 'index.html' ? 'id="install"' : '## Install in Chrome')[1]
+    const steps = source.split(
+      file === 'index.html' ? 'id="install"' : '## Install in Chrome',
+    )[1]
     assert.ok(steps.includes(store), file)
   }
 })
@@ -207,4 +230,67 @@ test('the old ZIP URL still redirects to the latest GitHub release', () => {
     fs.readFileSync('_redirects', 'utf8').trim(),
     '/subtly.zip ' + url + ' 302',
   )
+})
+
+test('file controls target the original tab and restore captions after removal', async (t) => {
+  const ext = path.resolve('extension')
+  const browser = await chromium.launchPersistentContext('', {
+    channel: 'chromium',
+    args: ['--disable-extensions-except=' + ext, '--load-extension=' + ext],
+  })
+  t.after(() => browser.close())
+  browser.setDefaultTimeout(4000)
+  const popup = await browser.newPage()
+  await popup.goto('chrome://extensions')
+  const id = await popup
+    .locator('extensions-item')
+    .filter({ hasText: 'Subtly' })
+    .getAttribute('id')
+  const p = await browser.newPage()
+  await p.route('**/*', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<main style="position:relative"><video width="800" height="500"></video><aside id="captions" style="position:absolute;top:200px">Original</aside></main>',
+    }),
+  )
+  await p.goto('https://www.sunnxt.com/player/1')
+  const line = p.locator('subtly-layer div > span')
+  await line.waitFor()
+  await popup.goto('chrome-extension://' + id + '/popup.html')
+  const opened = browser.waitForEvent('page')
+  await popup.getByText('Subtitle file').click()
+  const win = await opened
+  const load = (text) =>
+    win.locator('input[type=file]').setInputFiles({
+      name: 'test.srt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(text),
+    })
+  await load(
+    '00:00:00,000 --> 00:00:01,000\n<i>First</i>\n\n00:00:02,000 --> 00:00:04,000\nSecond',
+  )
+  await line.filter({ hasText: 'First' }).waitFor()
+  await line.locator('[style*="italic"]').waitFor()
+  await win.getByText('Later').click()
+  await line.waitFor({ state: 'hidden' })
+  assert.equal(
+    await p.locator('aside').evaluate((el) => getComputedStyle(el).opacity),
+    '0',
+  )
+  await win.getByPlaceholder('Find a line').fill('second')
+  assert.equal(await win.locator('select option').count(), 1)
+  await win.locator('select').selectOption('1')
+  await win.getByText('Sync this line to now').click()
+  await line.filter({ hasText: 'Second' }).waitFor()
+  await win.reload()
+  await win.getByText('test.srt').waitFor()
+  await load('invalid')
+  await win.getByText(/No valid/).waitFor()
+  assert.equal(await line.innerText(), 'Second')
+  await win.getByText('Remove').click()
+  await line.filter({ hasText: 'Original' }).waitFor()
+  await load('00:00:00,000 --> 00:00:01,000\nAgain')
+  await line.filter({ hasText: 'Again' }).waitFor()
+  await p.evaluate(() => history.pushState({}, '', '/player/2'))
+  await line.filter({ hasText: 'Original' }).waitFor()
 })
