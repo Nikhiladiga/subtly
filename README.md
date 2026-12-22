@@ -101,3 +101,7 @@ Cloudflare Pages deploys the website from `main`. The Chrome Web Store release i
 ---
 
 Subtly is independent of the streaming services shown. The demo uses an original animation and score. [Font licenses for Space Grotesk and Space Mono](extension/fonts/).
+
+## License
+
+Subtly's code is available under the [MIT License](LICENSE). The bundled fonts have their own licenses. Platform logos and film imagery belong to their respective owners and are excluded from the MIT license.
